@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #FAF7F2;
+  --bg-surface: #FFFFFF;
+  --bg-warm: #F3EDE3;
+  --bg-hover: #ECE4D7;
+  --border-stone: #E7E0D5;
+  --border-strong: #D6CBB9;
+  --ink-primary: #1C1917;
+  --ink-secondary: #57534E;
+  --ink-muted: #78716C;
+
+  --seal-red: #C83E2B;
+  --seal-red-dark: #A63020;
+  --seal-red-soft: #FBECE9;
+
+  --jade: #1D7A63;
+  --jade-soft: #E8F4F0;
+
+  --amber: #D9822B;
+  --amber-soft: #FBF2E6;
+
+  --tone-1: #C83E2B;
+  --tone-2: #15803D;
+  --tone-3: #1D4ED8;
+  --tone-4: #7E22CE;
+  --tone-5: #78716C;
+}
+
+@theme inline {
+  --color-background: var(--bg-paper);
+  --color-foreground: var(--ink-primary);
+  --font-sans: var(--font-arabic), "IBM Plex Sans Arabic", "Cairo", "Segoe UI", Tahoma, sans-serif;
+  --font-zh: var(--font-zh-sc), "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+html {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-arabic), "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-zh {
+  font-family: var(--font-zh-sc), "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* Tactile porcelain card */
+.paper-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-stone);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 12px rgba(28, 25, 23, 0.03);
+}
+
+.paper-card-hover {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.paper-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.07);
+}
+
+/* Traditional 米字格 Chinese calligraphy practice grid */
+.mizige-grid {
+  background-color: #FFFDF9;
+  background-image:
+    linear-gradient(to right, rgba(200, 62, 43, 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 62, 43, 0.13) 1px, transparent 1px),
+    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(200, 62, 43, 0.1) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(200, 62, 43, 0.1) 50%, transparent calc(50% + 0.5px));
+  background-size: 50% 50%, 50% 50%, 100% 100%, 100% 100%;
+  background-position: 50% 0, 0 50%, 0 0, 0 0;
+  border: 2px solid rgba(200, 62, 43, 0.35);
+}
+
+/* 3D Flashcard flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Subtle seal stamp shadow */
+.seal-shadow {
+  box-shadow: 0 2px 0 rgba(166, 48, 32, 0.9), 0 6px 14px rgba(200, 62, 43, 0.18);
+}
+
+@keyframes softFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: softFadeIn 0.28s ease-out both;
+}
+
+/* Subtle thin scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D6CBB9;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8A994;
+}
