@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, BookmarkCheck, PenTool, Turtle, Volume2, X } from 'lucide-react';
-import { VOCAB_BY_HANZI, VOCAB_BY_ID, HSK1_VOCAB } from '@/data/hsk1-vocab';
+import { ALL_VOCAB, ALL_VOCAB_BY_HANZI, ALL_VOCAB_BY_ID } from '@/data/catalog';
 import { CHARACTER_BY_CHAR } from '@/data/characters';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
@@ -30,7 +30,7 @@ export function PlecoPopupProvider({ children }: { children: React.ReactNode }) 
   const { data, toggleSavedWord } = useLearning();
 
   const openWordById = useCallback((wordId: string) => {
-    const word = VOCAB_BY_ID[wordId];
+    const word = ALL_VOCAB_BY_ID[wordId];
     if (word) {
       setTarget({ word, hanzi: word.hanzi, pinyin: word.pinyin, tone: word.tones[0] });
     }
@@ -40,9 +40,9 @@ export function PlecoPopupProvider({ children }: { children: React.ReactNode }) 
     const clean = hanzi.replace(/[^\u4e00-\u9fff]/g, '');
     if (!clean) return;
     const exact =
-      VOCAB_BY_HANZI[clean] ??
-      HSK1_VOCAB.find((w) => w.hanzi === clean[0]) ??
-      HSK1_VOCAB.find((w) => w.hanzi.includes(clean));
+      ALL_VOCAB_BY_HANZI[clean] ??
+      ALL_VOCAB.find((w) => w.hanzi === clean[0]) ??
+      ALL_VOCAB.find((w) => w.hanzi.includes(clean));
     if (exact) {
       setTarget({ word: exact, hanzi: exact.hanzi, pinyin: exact.pinyin, tone: exact.tones[0] });
     } else {

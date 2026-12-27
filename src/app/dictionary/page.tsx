@@ -11,7 +11,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { HSK1_VOCAB } from '@/data/hsk1-vocab';
+import { ALL_VOCAB } from '@/data/catalog';
 import { CHARACTER_BY_CHAR } from '@/data/characters';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
@@ -22,11 +22,11 @@ export default function DictionaryPage() {
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState<number>(0);
   const [colored, setColored] = useState(true);
-  const [selectedId, setSelectedId] = useState<string>(HSK1_VOCAB[0].id);
+  const [selectedId, setSelectedId] = useState<string>(ALL_VOCAB[0].id);
 
   const filteredWords = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return HSK1_VOCAB.filter((w) => {
+    return ALL_VOCAB.filter((w) => {
       if (unitFilter !== 0 && w.unit !== unitFilter) return false;
       if (!q) return true;
       return (
@@ -40,7 +40,7 @@ export default function DictionaryPage() {
   }, [query, unitFilter]);
 
   const selectedWord =
-    filteredWords.find((w) => w.id === selectedId) ?? filteredWords[0] ?? HSK1_VOCAB[0];
+    filteredWords.find((w) => w.id === selectedId) ?? filteredWords[0] ?? ALL_VOCAB[0];
   const isSaved = data.savedWords.includes(selectedWord.id);
 
   return (
@@ -93,7 +93,7 @@ export default function DictionaryPage() {
                     : 'bg-[#FAF7F2] text-[#57534E] border border-[#E7E0D5]'
                 }`}
               >
-                {u === 0 ? `الكل (${HSK1_VOCAB.length})` : `وحدة ${u}`}
+                {u === 0 ? `الكل (${ALL_VOCAB.length})` : `وحدة ${u}`}
               </button>
             ))}
           </div>

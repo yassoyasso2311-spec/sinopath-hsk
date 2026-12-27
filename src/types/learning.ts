@@ -62,6 +62,14 @@ export type ExerciseType =
   | 'tone_pick'
   | 'stroke_check';
 
+export type LessonStageKey =
+  | 'words'
+  | 'sentences'
+  | 'speaking'
+  | 'writing'
+  | 'grammar'
+  | 'exam';
+
 export interface LessonExercise {
   id: string;
   type: ExerciseType;
@@ -88,6 +96,9 @@ export interface Lesson {
   xpReward: number;
   grammarNote: GrammarNote;
   exercises: LessonExercise[];
+  dayNumber?: number;
+  estimatedMinutes?: number;
+  hskLevel?: number;
 }
 
 export interface UnitMeta {
@@ -165,6 +176,47 @@ export interface ExamQuestion {
   explanationAr: string;
 }
 
+export interface DailyWisdomQuote {
+  id: string;
+  hanzi: string;
+  pinyin: string;
+  tones: ToneNumber[];
+  arabic: string;
+  literalAr: string;
+  originAr: string;
+}
+
+export interface StudySessionState {
+  id: string;
+  studyDate: string;
+  durationMinutes: number;
+  sessionType: 'pomodoro' | 'manual' | 'lesson';
+  distractionsCount: number;
+  hskLevel: number;
+  notes: string;
+  createdAt: string;
+}
+
+export interface DailyNoteState {
+  id: string;
+  noteDate: string;
+  title: string;
+  content: string;
+  mood: 'focused' | 'good' | 'distracted';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SpeakingScoreState {
+  id: string;
+  lessonId: string;
+  sentenceText: string;
+  score: number;
+  mode: 'audio' | 'video';
+  transcript: string;
+  createdAt: string;
+}
+
 export interface SrsCardState {
   wordId: string;
   easeFactor: number;
@@ -220,14 +272,20 @@ export interface UserProfileState {
   currentStreak: number;
   longestStreak: number;
   lastStudyDate: string | null;
+  targetHsk1Hours: number;
+  targetCourseHours: number;
 }
 
 export interface LearningStoreData {
   profile: UserProfileState;
   lessonProgress: Record<string, LessonProgressState>;
+  lessonStages: Record<string, LessonStageKey[]>;
   srsCards: Record<string, SrsCardState>;
   customDecks: CustomDeckState[];
   characterMastery: Record<string, CharacterMasteryState>;
   examAttempts: ExamAttemptState[];
   savedWords: string[];
+  studySessions: StudySessionState[];
+  dailyNotes: DailyNoteState[];
+  speakingScores: SpeakingScoreState[];
 }

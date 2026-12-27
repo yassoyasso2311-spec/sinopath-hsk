@@ -15,83 +15,129 @@ import {
   PenTool,
   Search,
   Sparkles,
+  Target,
+  Timer,
   User,
 } from 'lucide-react';
 import { useLearning } from '@/lib/store';
+import { useFocus } from '@/lib/focus';
 
-const NAV_ITEMS = [
-  { href: '/', label: 'مسار التعلم', shortLabel: 'المسار', icon: Map },
+const PRIMARY_PARTS = [
+  { href: '/', label: '١. التهيئة والتركيز', shortLabel: 'التهيئة', icon: Target },
+  { href: '/hsk1', label: '٢. المستوى الأول HSK 1', shortLabel: 'HSK 1', icon: Map },
+  { href: '/hsk2', label: '٣. المستوى الثاني HSK 2+', shortLabel: 'HSK 2', icon: GraduationCap },
+];
+
+const SUPPORT_TOOLS = [
   { href: '/pinyin', label: 'مختبر البينيين', shortLabel: 'البينيين', icon: AudioLines },
   { href: '/characters', label: 'الرموز والكتابة', shortLabel: 'الكتابة', icon: PenTool },
-  { href: '/immersion', label: 'الانغماس والمحادثة', shortLabel: 'المحادثة', icon: GraduationCap },
+  { href: '/immersion', label: 'الانغماس والمحادثة', shortLabel: 'المحادثة', icon: Sparkles },
   { href: '/flashcards', label: 'البطاقات الذكية', shortLabel: 'البطاقات', icon: Layers },
   { href: '/exam', label: 'اختبار HSK 1', shortLabel: 'الاختبار', icon: ClipboardCheck },
   { href: '/dictionary', label: 'القاموس الفوري', shortLabel: 'القاموس', icon: BookOpen },
 ];
 
 function checkIsActive(pathname: string, href: string) {
-  if (href === '/') return pathname === '/' || pathname.startsWith('/learn');
+  if (href === '/') return pathname === '/';
+  if (href === '/hsk1') return pathname === '/hsk1' || (pathname.startsWith('/learn/') && !pathname.startsWith('/learn/hsk2-'));
+  if (href === '/hsk2') return pathname === '/hsk2' || pathname.startsWith('/learn/hsk2-');
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function DesktopSidebarNav() {
   const pathname = usePathname() ?? '/';
   return (
-    <nav className="space-y-1.5" aria-label="التنقل الرئيسي">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const active = checkIsActive(pathname, item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-              active
-                ? 'bg-[#C83E2B] text-white shadow-sm'
-                : 'text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917]'
-            }`}
-          >
-            <Icon className="h-[18px] w-[18px] shrink-0" />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="space-y-6">
+      <div className="space-y-1.5">
+        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-2">الأقسام الرئيسية</p>
+        <nav className="space-y-1.5" aria-label="الأقسام الرئيسية">
+          {PRIMARY_PARTS.map((item) => {
+            const Icon = item.icon;
+            const active = checkIsActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  active
+                    ? 'bg-[#C83E2B] text-white shadow-sm'
+                    : 'text-[#1C1917] hover:bg-[#F3EDE3]'
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="space-y-1.5 pt-4 border-t border-[#E7E0D5]">
+        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-2">أدوات التدريب المساندة</p>
+        <nav className="space-y-1" aria-label="أدوات التدريب">
+          {SUPPORT_TOOLS.map((item) => {
+            const Icon = item.icon;
+            const active = checkIsActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  active
+                    ? 'bg-[#1C1917] text-white shadow-sm'
+                    : 'text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917]'
+                }`}
+              >
+                <Icon className="h-[17px] w-[17px] shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
   );
 }
 
 function DesktopSidebarFallback() {
   return (
-    <nav className="space-y-1.5" aria-label="التنقل الرئيسي">
-      {NAV_ITEMS.map((item) => {
+    <div className="space-y-1.5">
+      {PRIMARY_PARTS.map((item) => {
         const Icon = item.icon;
         return (
           <Link
             key={item.href}
             href={item.href}
-            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#57534E]"
+            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-[#1C1917]"
           >
             <Icon className="h-[18px] w-[18px] shrink-0" />
             <span>{item.label}</span>
           </Link>
         );
       })}
-    </nav>
+    </div>
   );
 }
 
 function MobileBottomNav() {
   const pathname = usePathname() ?? '/';
+  const items = [
+    PRIMARY_PARTS[0],
+    PRIMARY_PARTS[1],
+    PRIMARY_PARTS[2],
+    SUPPORT_TOOLS[1], // الكتابة
+    SUPPORT_TOOLS[5], // القاموس
+  ];
   return (
     <div className="flex items-center justify-around">
-      {NAV_ITEMS.slice(0, 5).map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
         const active = checkIsActive(pathname, item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold transition-colors ${
+            className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold transition-colors ${
               active ? 'text-[#C83E2B]' : 'text-[#78716C]'
             }`}
           >
@@ -100,16 +146,25 @@ function MobileBottomNav() {
           </Link>
         );
       })}
-      <Link
-        href="/dictionary"
-        className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold transition-colors ${
-          checkIsActive(pathname, '/dictionary') ? 'text-[#C83E2B]' : 'text-[#78716C]'
-        }`}
-      >
-        <BookOpen className="h-5 w-5" />
-        <span>القاموس</span>
-      </Link>
     </div>
+  );
+}
+
+function ActiveFocusHeaderPill() {
+  const { isRunning, secondsLeft, phase } = useFocus();
+  if (!isRunning) return null;
+  const mins = Math.floor(secondsLeft / 60);
+  const secs = secondsLeft % 60;
+  return (
+    <Link
+      href="/"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#C83E2B] text-white text-xs font-bold animate-pulse"
+      title="جلسة بومودورو نشطة — اضغط للعودة"
+    >
+      <Timer className="h-3.5 w-3.5" />
+      <span dir="ltr">{`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`}</span>
+      <span className="hidden sm:inline">{phase === 'focus' ? 'تركيز' : 'استراحة'}</span>
+    </Link>
   );
 }
 
@@ -133,23 +188,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   HSK 3.0
                 </span>
               </div>
-              <p className="text-[11px] text-[#78716C] hidden sm:block">تعلّم الصينية بذكاء</p>
+              <p className="text-[11px] text-[#78716C] hidden sm:block">تعلّم بتركيز وإتقان</p>
             </div>
           </Link>
 
           {/* Quick Dictionary Search Trigger (Desktop) */}
           <Link
             href="/dictionary"
-            className="hidden md:flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-[#E7E0D5] text-sm text-[#78716C] hover:border-[#D6CBB9] hover:text-[#1C1917] transition-colors w-72 lg:w-80"
+            className="hidden md:flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-[#E7E0D5] text-sm text-[#78716C] hover:border-[#D6CBB9] hover:text-[#1C1917] transition-colors w-64 lg:w-72"
           >
             <Search className="h-4 w-4 text-[#78716C]" />
             <span>ابحث بالهانزي، Pinyin، أو العربية...</span>
           </Link>
 
-          {/* Gamification Counters + Auth Pill */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Gamification Counters + Active Pomodoro + Auth Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <ActiveFocusHeaderPill />
+
             <div
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/25 text-xs sm:text-sm font-semibold text-[#B45309]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/25 text-xs sm:text-sm font-semibold text-[#B45309]"
               title="سلسلة الأيام المتتالية"
             >
               <Flame className="h-4 w-4 text-[#D9822B]" />
@@ -157,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/20 text-xs sm:text-sm font-semibold text-[#1D7A63]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/20 text-xs sm:text-sm font-semibold text-[#1D7A63]"
               title="مجموع نقاط الخبرة XP"
             >
               <Sparkles className="h-4 w-4 text-[#1D7A63]" />
@@ -211,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
               <p className="text-[11px] text-[#78716C] mt-2 leading-relaxed">
-                أنجز درساً واحداً يومياً للحفاظ على سلسلتك وإتقان HSK 1 الجديد.
+                أنجز يوماً واحداً من HSK 1 مع جلسة بومودورو مركزة.
               </p>
             </div>
           </div>

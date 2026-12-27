@@ -20,6 +20,8 @@ export interface Database {
           current_streak: number;
           longest_streak: number;
           last_study_date: string | null;
+          target_hsk1_hours: number;
+          target_course_hours: number;
           created_at: string;
           updated_at: string;
         };
@@ -33,6 +35,8 @@ export interface Database {
           current_streak?: number;
           longest_streak?: number;
           last_study_date?: string | null;
+          target_hsk1_hours?: number;
+          target_course_hours?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -46,6 +50,8 @@ export interface Database {
           current_streak?: number;
           longest_streak?: number;
           last_study_date?: string | null;
+          target_hsk1_hours?: number;
+          target_course_hours?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -206,6 +212,108 @@ export interface Database {
           total_score?: number;
           passed?: boolean;
           duration_seconds?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      study_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          study_date: string;
+          duration_minutes: number;
+          session_type: 'pomodoro' | 'manual' | 'lesson';
+          distractions_count: number;
+          hsk_level: number;
+          notes: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          study_date?: string;
+          duration_minutes: number;
+          session_type?: 'pomodoro' | 'manual' | 'lesson';
+          distractions_count?: number;
+          hsk_level?: number;
+          notes?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          study_date?: string;
+          duration_minutes?: number;
+          session_type?: 'pomodoro' | 'manual' | 'lesson';
+          distractions_count?: number;
+          hsk_level?: number;
+          notes?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      daily_notes: {
+        Row: {
+          id: string;
+          user_id: string;
+          note_date: string;
+          title: string;
+          content: string;
+          mood: 'focused' | 'good' | 'distracted';
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          note_date?: string;
+          title: string;
+          content?: string;
+          mood?: 'focused' | 'good' | 'distracted';
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          note_date?: string;
+          title?: string;
+          content?: string;
+          mood?: 'focused' | 'good' | 'distracted';
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      speaking_scores: {
+        Row: {
+          id: string;
+          user_id: string;
+          lesson_id: string;
+          sentence_text: string;
+          score: number;
+          mode: 'audio' | 'video';
+          transcript: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          lesson_id: string;
+          sentence_text: string;
+          score: number;
+          mode?: 'audio' | 'video';
+          transcript?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          lesson_id?: string;
+          sentence_text?: string;
+          score?: number;
+          mode?: 'audio' | 'video';
+          transcript?: string;
           created_at?: string;
         };
         Relationships: [];

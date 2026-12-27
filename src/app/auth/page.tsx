@@ -244,12 +244,15 @@ export default function AuthPage() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           {[
-            { name: 'profiles', desc: 'بيانات المتعلم، XP، سلسلة الأيام، والهدف اليومي' },
+            { name: 'profiles', desc: 'بيانات المتعلم، XP، سلسلة الأيام، والهدف اليومي والساعات' },
             { name: 'lesson_progress', desc: 'الدروس المكتملة وأعلى نتيجة لكل درس' },
             { name: 'srs_cards', desc: 'بطاقات SM-2 ومواعيد المراجعة القادمة' },
             { name: 'custom_decks', desc: 'مجموعات البطاقات المخصصة للمستخدم' },
             { name: 'character_mastery', desc: 'إحصائيات الرسم والحركات لكل رمز' },
             { name: 'exam_attempts', desc: 'نتائج اختبارات HSK 3.0 التجريبية' },
+            { name: 'study_sessions', desc: 'ساعات المذاكرة الفعلية وجلسات بومودورو ومؤشر التشتت' },
+            { name: 'daily_notes', desc: 'ملاحظات الإنجازات اليومية في التقويم' },
+            { name: 'speaking_scores', desc: 'تقييمات النطق والتحدث (صوت / فيديو)' },
           ].map((tbl) => (
             <div key={tbl.name} className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] flex items-start gap-2">
               <ShieldCheck className="h-4 w-4 text-[#1D7A63] shrink-0 mt-0.5" />

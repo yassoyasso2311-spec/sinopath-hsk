@@ -1,0 +1,361 @@
+'use client';
+
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, ShieldCheck } from 'lucide-react';
+import { useLearning } from './store';
+import { playDistractionAlert, playSuccessChime } from './audio';
+
+export type PomodoroPresetId = '25-5' | '50-10' | '15-3';
+
+export const POMODORO_PRESETS: Record<
+  PomodoroPresetId,
+  { label: string; focusMins: number; breakMins: number }
+> = {
+  '25-5': { label: '25 / 5 د', focusMins: 25, breakMins: 5 },
+  '50-10': { label: '50 / 10 د', focusMins: 50, breakMins: 10 },
+  '15-3': { label: '15 / 3 د', focusMins: 15, breakMins: 3 },
+};
+
+interface FocusContextValue {
+  preset: PomodoroPresetId;
+  phase: 'focus' | 'break';
+  secondsLeft: number;
+  totalPhaseSeconds: number;
+  isRunning: boolean;
+  antiDistractionEnabled: boolean;
+  strictMode: boolean;
+  distractionsThisSession: number;
+  lastAwaySeconds: number;
+  isFullscreen: boolean;
+  wakeLockActive: boolean;
+  notificationsEnabled: boolean;
+  setPreset: (id: PomodoroPresetId) => void;
+  toggleStartPause: () => void;
+  resetTimer: () => void;
+  finishAndLogSession: () => number;
+  setAntiDistractionEnabled: (v: boolean) => void;
+  setStrictMode: (v: boolean) => void;
+  toggleFullscreen: () => Promise<void>;
+  requestNotifications: () => Promise<void>;
+}
+
+const FocusContext = createContext<FocusContextValue | null>(null);
+
+export function FocusProvider({ children }: { children: React.ReactNode }) {
+  const { logStudySession } = useLearning();
+
+  const [preset, setPresetState] = useState<PomodoroPresetId>('25-5');
+  const [phase, setPhase] = useState<'focus' | 'break'>('focus');
+  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [isRunning, setIsRunning] = useState(false);
+  const [antiDistractionEnabled, setAntiDistractionEnabled] = useState(true);
+  const [strictMode, setStrictMode] = useState(true);
+  const [distractionsThisSession, setDistractionsThisSession] = useState(0);
+  const [lastAwaySeconds, setLastAwaySeconds] = useState(0);
+  const [showRecoveryOverlay, setShowRecoveryOverlay] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+
+  const awayStartRef = useRef<number | null>(null);
+  const wakeLockRef = useRef<{ release?: () => Promise<void> } | null>(null);
+
+  const totalPhaseSeconds =
+    (phase === 'focus' ? POMODORO_PRESETS[preset].focusMins : POMODORO_PRESETS[preset].breakMins) *
+    60;
+
+  // Release Wake Lock cleanly
+  const releaseWakeLock = useCallback(async () => {
+    if (wakeLockRef.current?.release) {
+      try {
+        await wakeLockRef.current.release();
+      } catch {
+        // ignore
+      }
+      wakeLockRef.current = null;
+    }
+    setWakeLockActive(false);
+  }, []);
+
+  // Acquire Wake Lock when focus timer runs
+  useEffect(() => {
+    if (!isRunning || phase !== 'focus') {
+      queueMicrotask(() => {
+        releaseWakeLock();
+      });
+      return;
+    }
+    const nav = typeof navigator !== 'undefined' ? (navigator as unknown as {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    }) : null;
+    if (!nav?.wakeLock) return;
+
+    let cancelled = false;
+    nav.wakeLock
+      .request('screen')
+      .then((sentinel) => {
+        if (cancelled) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockRef.current = sentinel;
+        setWakeLockActive(true);
+      })
+      .catch(() => {
+        setWakeLockActive(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isRunning, phase, releaseWakeLock]);
+
+  // Countdown tick
+  useEffect(() => {
+    if (!isRunning) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          playSuccessChime();
+          if (phase === 'focus') {
+            const focusedMins = POMODORO_PRESETS[preset].focusMins;
+            logStudySession({
+              durationMinutes: focusedMins,
+              sessionType: 'pomodoro',
+              distractionsCount: distractionsThisSession,
+              hskLevel: 1,
+              notes: `جلسة بومودورو مكتملة (${focusedMins} دقيقة)`,
+            });
+            setPhase('break');
+            setDistractionsThisSession(0);
+            return POMODORO_PRESETS[preset].breakMins * 60;
+          }
+          setPhase('focus');
+          setIsRunning(false);
+          return POMODORO_PRESETS[preset].focusMins * 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isRunning, phase, preset, distractionsThisSession, logStudySession]);
+
+  // Anti-Distraction Shield: visibilitychange, blur, fullscreenchange, beforeunload
+  useEffect(() => {
+    const onFocusLeave = () => {
+      if (!isRunning || phase !== 'focus' || !antiDistractionEnabled) return;
+      if (awayStartRef.current !== null) return;
+      awayStartRef.current = Date.now();
+      setDistractionsThisSession((c) => c + 1);
+      if (strictMode) {
+        setIsRunning(false);
+      }
+      if (
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
+        try {
+          new Notification('تنبيه تركيز — سينو', {
+            body: 'خرجت من جلسة مذاكرة الصينية! ارجع الآن لإكمال وقت التركيز.',
+          });
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const onFocusReturn = () => {
+      if (awayStartRef.current === null) return;
+      const elapsedSec = Math.max(1, Math.round((Date.now() - awayStartRef.current) / 1000));
+      awayStartRef.current = null;
+      setLastAwaySeconds(elapsedSec);
+      playDistractionAlert();
+      setShowRecoveryOverlay(true);
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) onFocusLeave();
+      else onFocusReturn();
+    };
+
+    const handleBlur = () => {
+      onFocusLeave();
+    };
+
+    const handleFocus = () => {
+      onFocusReturn();
+    };
+
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isRunning && phase === 'focus' && antiDistractionEnabled) {
+        e.preventDefault();
+        e.returnValue = 'لديك جلسة مذاكرة نشطة! هل تريد الخروج؟';
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [isRunning, phase, antiDistractionEnabled, strictMode]);
+
+  const setPreset = useCallback((id: PomodoroPresetId) => {
+    setPresetState(id);
+    setPhase('focus');
+    setIsRunning(false);
+    setSecondsLeft(POMODORO_PRESETS[id].focusMins * 60);
+    setDistractionsThisSession(0);
+    awayStartRef.current = null;
+  }, []);
+
+  const toggleStartPause = useCallback(() => {
+    setIsRunning((prev) => !prev);
+  }, []);
+
+  const resetTimer = useCallback(() => {
+    setIsRunning(false);
+    awayStartRef.current = null;
+    setDistractionsThisSession(0);
+    setPhase('focus');
+    setSecondsLeft(POMODORO_PRESETS[preset].focusMins * 60);
+  }, [preset]);
+
+  const finishAndLogSession = useCallback((): number => {
+    const elapsedSeconds = Math.max(0, totalPhaseSeconds - secondsLeft);
+    const elapsedMinutes = Math.round(elapsedSeconds / 60);
+    setIsRunning(false);
+    awayStartRef.current = null;
+    if (phase === 'focus' && elapsedMinutes >= 1) {
+      logStudySession({
+        durationMinutes: elapsedMinutes,
+        sessionType: 'pomodoro',
+        distractionsCount: distractionsThisSession,
+        hskLevel: 1,
+        notes: `جلسة تركيز محفوظة (${elapsedMinutes} دقيقة)`,
+      });
+    }
+    setPhase('focus');
+    setSecondsLeft(POMODORO_PRESETS[preset].focusMins * 60);
+    setDistractionsThisSession(0);
+    return elapsedMinutes;
+  }, [totalPhaseSeconds, secondsLeft, phase, preset, distractionsThisSession, logStudySession]);
+
+  const toggleFullscreen = useCallback(async () => {
+    if (typeof document === 'undefined') return;
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fullscreen may be unsupported on some mobile browsers (e.g. iOS Safari)
+    }
+  }, []);
+
+  const requestNotifications = useCallback(async () => {
+    if (typeof Notification === 'undefined') return;
+    try {
+      const perm = await Notification.requestPermission();
+      setNotificationsEnabled(perm === 'granted');
+    } catch {
+      setNotificationsEnabled(false);
+    }
+  }, []);
+
+  return (
+    <FocusContext.Provider
+      value={{
+        preset,
+        phase,
+        secondsLeft,
+        totalPhaseSeconds,
+        isRunning,
+        antiDistractionEnabled,
+        strictMode,
+        distractionsThisSession,
+        lastAwaySeconds,
+        isFullscreen,
+        wakeLockActive,
+        notificationsEnabled,
+        setPreset,
+        toggleStartPause,
+        resetTimer,
+        finishAndLogSession,
+        setAntiDistractionEnabled,
+        setStrictMode,
+        toggleFullscreen,
+        requestNotifications,
+      }}
+    >
+      {children}
+
+      {/* Global Anti-Distraction Recovery Overlay */}
+      {showRecoveryOverlay && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1C1917]/65 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="تنبيه منع التشتت"
+        >
+          <div className="paper-card w-full max-w-md p-6 bg-white text-center space-y-4 animate-fade-in">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-[#FBECE9] text-[#C83E2B] flex items-center justify-center">
+              <AlertTriangle className="h-8 w-8" />
+            </div>
+            <h2 className="text-xl font-bold text-[#1C1917]">تم رصد خروج من جلسة المذاكرة!</h2>
+            <p className="text-sm text-[#57534E] leading-relaxed">
+              ابتعدت عن صفحة المذاكرة لمدة <strong>{lastAwaySeconds}</strong> ثانية. إجمالي مرات التشتت في هذه الجلسة:{' '}
+              <strong className="text-[#C83E2B]">{distractionsThisSession}</strong>.
+              {strictMode
+                ? ' تم إيقاف المؤقت تلقائياً (الوضع الصارم) لحين عودتك للتركيز.'
+                : ' عد الآن وأكمل جلستك بدون فتح تطبيقات أخرى.'}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRecoveryOverlay(false);
+                  if (strictMode && phase === 'focus') {
+                    setIsRunning(true);
+                  }
+                }}
+                className="flex-1 py-3 px-4 rounded-xl bg-[#1D7A63] text-white font-bold text-sm hover:bg-[#166250] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>أغلقت المشتّت — استأنف التركيز</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRecoveryOverlay(false)}
+                className="py-3 px-4 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] font-semibold text-sm hover:bg-[#F3EDE3] cursor-pointer"
+              >
+                إبقاء الإيقاف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </FocusContext.Provider>
+  );
+}
+
+export function useFocus(): FocusContextValue {
+  const ctx = useContext(FocusContext);
+  if (!ctx) {
+    throw new Error('useFocus must be used inside FocusProvider');
+  }
+  return ctx;
+}
