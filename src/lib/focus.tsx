@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Eye, ShieldCheck, Sparkles, Timer, Volume2 } from 'lucide-react';
+import { AlertTriangle, Eye, ShieldCheck, Sparkles, Timer, Volume2, X } from 'lucide-react';
 import { HSK1_VOCAB } from '@/data/hsk1-vocab';
 import { useLearning } from './store';
 import { playDistractionAlert, playSuccessChime, speakChinese } from './audio';
@@ -489,10 +489,21 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>{overlayReason === 'manual' ? 'استعداد 60 ثانية للتركيز' : 'استعادة التركيز بهدوء'}</span>
                   </span>
-                  <span dir="ltr" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FBF2E6] text-[#B45309] tabular-nums">
-                    <Timer className="h-3.5 w-3.5" />
-                    <span>{warmupSecondsLeft}s</span>
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span dir="ltr" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FBF2E6] text-[#B45309] tabular-nums">
+                      <Timer className="h-3.5 w-3.5" />
+                      <span>{warmupSecondsLeft}s</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowRecoveryOverlay(false)}
+                      className="h-7 w-7 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917] flex items-center justify-center cursor-pointer"
+                      aria-label="إغلاق نافذة الاستعداد"
+                      title="إغلاق"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <p className="text-xs text-[#57534E] leading-relaxed">

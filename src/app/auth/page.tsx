@@ -427,7 +427,7 @@ export default function AuthPage() {
           <button
             type="button"
             onClick={resetLocalProgress}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#78716C] hover:text-[#C83E2B] hover:bg-[#FBECE9] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-xs font-semibold text-[#57534E] hover:text-[#C83E2B] hover:bg-[#FBECE9] hover:border-[#C83E2B]/40 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>إعادة ضبط البيانات المحلية</span>

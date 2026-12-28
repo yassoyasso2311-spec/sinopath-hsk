@@ -164,13 +164,15 @@ export default function PinyinLabPage() {
                   }`}
                   style={isSelected ? { borderColor: meta.color } : undefined}
                 >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] sm:text-xs font-bold truncate" style={{ color: meta.color }}>
-                      نغمة {tone} · {shortAr}
-                    </span>
-                    <span dir="ltr" className="text-[10px] font-bold text-[#78716C] whitespace-nowrap shrink-0">
+                  <div className="space-y-0.5 text-right">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] sm:text-xs font-bold" style={{ color: meta.color }}>
+                        نغمة {tone} · {shortAr}
+                      </span>
+                    </div>
+                    <p dir="ltr" className="text-[11px] font-bold text-[#78716C] text-right">
                       {applyToneMark('a', tone)} ({levels})
-                    </span>
+                    </p>
                   </div>
                   <svg viewBox="0 0 100 72" className="w-full h-16 bg-[#FAF7F2] rounded-xl border border-[#E7E0D5]">
                     {[14, 28, 42, 56].map((y) => (

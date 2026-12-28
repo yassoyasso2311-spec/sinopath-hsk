@@ -199,9 +199,9 @@ export default function FlashcardsPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
+    <div className="max-w-5xl mx-auto space-y-4 pb-24 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-[#D9822B]">نظام Anki SM-2 الحقيقي + Lexilize + trainchinese</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">البطاقات الذكية والألعاب السريعة</h1>
@@ -236,7 +236,7 @@ export default function FlashcardsPage() {
 
       {/* Tab 1: True Anki-Style SRS Flashcards */}
       {tab === 'srs' && (
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           {/* Anki Counters Dashboard Strip */}
           <div className="grid grid-cols-3 gap-3">
             <div className="paper-card p-3.5 bg-white text-center">
@@ -310,7 +310,7 @@ export default function FlashcardsPage() {
             </div>
           ) : (
             currentCard && (
-              <div className="max-w-xl mx-auto space-y-5">
+              <div className="max-w-xl mx-auto space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#78716C] px-1">
                   <span>
                     بطاقة {(cardIdx % activeDeckWords.length) + 1} من {activeDeckWords.length}
@@ -323,7 +323,7 @@ export default function FlashcardsPage() {
 
                 {/* 3D Flip Card */}
                 <div
-                  className="perspective-1000 h-80 cursor-pointer select-none"
+                  className="perspective-1000 h-64 sm:h-[268px] cursor-pointer select-none"
                   onClick={() => setFlipped((f) => !f)}
                   role="button"
                   tabIndex={0}
