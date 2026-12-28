@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Eye,
   EyeOff,
@@ -13,13 +13,21 @@ import {
 } from 'lucide-react';
 import { DIALOGUES, IMMERSION_PACKS } from '@/data/immersion';
 import { speakChinese } from '@/lib/audio';
+import { useFocus } from '@/lib/focus';
 import { usePlecoPopup } from '@/components/PlecoPopup';
 import { getToneColor, ToneLegend } from '@/components/ToneText';
 import type { ClickableToken } from '@/types/learning';
 
 export default function ImmersionPage() {
   const { openWordById, openByHanzi } = usePlecoPopup();
+  const { bindLessonContext } = useFocus();
   const [tab, setTab] = useState<'sentences' | 'dialogues'>('sentences');
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      bindLessonContext({ label: 'الانغماس والمحادثة اليومية', hskLevel: 1 }, false);
+    });
+  }, [bindLessonContext]);
   const [showPinyin, setShowPinyin] = useState(true);
   const [showArabic, setShowArabic] = useState(true);
   const [toneColors, setToneColors] = useState(true);

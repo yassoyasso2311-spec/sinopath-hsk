@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,6 +14,7 @@ import {
   Info,
   Layers,
   Map,
+  Menu,
   Moon,
   PenTool,
   Search,
@@ -22,6 +23,7 @@ import {
   Target,
   Timer,
   User,
+  X,
 } from 'lucide-react';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
@@ -218,25 +220,38 @@ function ActiveFocusHeaderPill() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { data, hydrated, user, supabaseReady } = useLearning();
   const { theme, hydrated: themeHydrated, toggleTheme } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2]">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 h-16 bg-[#FAF7F2]/92 backdrop-blur-md border-b border-[#E7E0D5]">
-        <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
-          {/* DaoSino Brand Mark */}
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-            <BrandLogo variant="compact" size={34} className="sm:h-10 sm:w-10 transition-transform group-hover:scale-105" />
-            <div className="leading-tight">
-              <div className="text-sm sm:text-base font-bold text-[#1C1917] flex items-center gap-1.5">
-                <span dir="ltr" className="tracking-tight">DaoSino</span>
-                <span className="hidden sm:inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63]">
-                  HSK 3.0
-                </span>
+        <div className="max-w-[1440px] mx-auto h-full px-2.5 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3">
+          {/* Mobile Menu Trigger + DaoSino Brand Mark */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center h-8 w-8 rounded-xl bg-white border border-[#E7E0D5] text-[#1C1917] hover:bg-[#F3EDE3] transition-colors cursor-pointer shrink-0"
+              aria-label="فتح القائمة"
+              title="فتح القائمة الكاملة"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+
+            <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5 group shrink-0">
+              <BrandLogo variant="compact" size={32} className="sm:h-10 sm:w-10 transition-transform group-hover:scale-105" />
+              <div className="leading-tight">
+                <div className="text-sm sm:text-base font-bold text-[#1C1917] flex items-center gap-1.5">
+                  <span dir="ltr" className="tracking-tight">DaoSino</span>
+                  <span className="hidden sm:inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63]">
+                    HSK 3.0
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#78716C] hidden sm:block">داو سينو · طريقك لإتقان الصينية</p>
               </div>
-              <p className="text-[11px] text-[#78716C] hidden sm:block">داو سينو · طريقك لإتقان الصينية</p>
-            </div>
-          </Link>
+            </Link>
+          </div>
 
           {/* Quick Dictionary Search Trigger (Desktop) */}
           <Link
@@ -248,11 +263,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Gamification Counters + Active Pomodoro (Desktop) + Theme Toggle + Auth Pill */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             <ActiveFocusHeaderPill />
 
             <div
-              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/25 text-xs sm:text-sm font-semibold text-[#B45309]"
+              className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1.5 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/25 text-xs sm:text-sm font-semibold text-[#B45309]"
               title="سلسلة الأيام المتتالية"
             >
               <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#D9822B]" />
@@ -260,7 +275,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div
-              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/20 text-xs sm:text-sm font-semibold text-[#1D7A63]"
+              className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1.5 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/20 text-xs sm:text-sm font-semibold text-[#1D7A63]"
               title="مجموع نقاط الخبرة XP"
             >
               <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#1D7A63]" />
@@ -300,6 +315,101 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+
+      {/* Mobile Full Slide-Over RTL Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true" aria-label="القائمة الكاملة">
+          <div
+            className="fixed inset-0 bg-[#1C1917]/55 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative z-10 w-[82vw] max-w-xs h-full bg-[#FAF7F2] border-l border-[#E7E0D5] shadow-2xl flex flex-col overflow-y-auto p-4 space-y-5 animate-fade-in">
+            <div className="flex items-center justify-between border-b border-[#E7E0D5] pb-3">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2"
+              >
+                <BrandLogo variant="compact" size={34} />
+                <div>
+                  <p dir="ltr" className="text-sm font-bold text-[#1C1917] text-right">DaoSino</p>
+                  <p className="text-[10px] text-[#78716C]">داو سينو · HSK 3.0</p>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="h-8 w-8 rounded-xl bg-white border border-[#E7E0D5] flex items-center justify-center text-[#57534E] cursor-pointer"
+                aria-label="إغلاق القائمة"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <p className="px-2 text-[11px] font-bold text-[#78716C]">التهيئة والمسار العام</p>
+              {UTILITY_SECTIONS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[#1C1917] hover:bg-[#F3EDE3]"
+                  >
+                    <Icon className="h-4 w-4 text-[#C83E2B] shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 pt-3 border-t border-[#E7E0D5]">
+              <p className="px-2 text-[11px] font-bold text-[#78716C]">المستويات المرقّمة</p>
+              {NUMBERED_LEVELS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[#1C1917] hover:bg-[#F3EDE3]"
+                  >
+                    <Icon className="h-4 w-4 text-[#C83E2B] shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+              <Link
+                href="/levels/3"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-[#57534E] hover:bg-[#F3EDE3]"
+              >
+                <Compass className="h-4 w-4 text-[#1D4ED8] shrink-0" />
+                <span>٣–٩. مستويات HSK 3–9 الرسمية</span>
+              </Link>
+            </div>
+
+            <div className="space-y-1 pt-3 border-t border-[#E7E0D5]">
+              <p className="px-2 text-[11px] font-bold text-[#78716C]">أدوات التدريب المساندة</p>
+              {SUPPORT_TOOLS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917]"
+                  >
+                    <Icon className="h-4 w-4 text-[#1D7A63] shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
         {/* Desktop RTL Sidebar (Right side) */}

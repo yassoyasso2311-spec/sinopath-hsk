@@ -378,17 +378,16 @@ export default function FlashcardsPage() {
                 {/* Anki SM-2 Rating Controls */}
                 <div className="grid grid-cols-4 gap-2.5">
                   {([
-                    { id: 'again', label: 'أعد (1)', color: '#C83E2B', bg: '#FBECE9' },
-                    { id: 'hard', label: 'صعب (2)', color: '#B45309', bg: '#FBF2E6' },
-                    { id: 'good', label: 'جيد (3)', color: '#1D7A63', bg: '#E8F4F0' },
-                    { id: 'easy', label: 'سهل (4)', color: '#1D4ED8', bg: '#DBEAFE' },
+                    { id: 'again', label: 'أعد (1)', cls: 'bg-[#FBECE9] text-[#C83E2B]' },
+                    { id: 'hard', label: 'صعب (2)', cls: 'bg-[#FBF2E6] text-[#B45309]' },
+                    { id: 'good', label: 'جيد (3)', cls: 'bg-[#E8F4F0] text-[#1D7A63]' },
+                    { id: 'easy', label: 'سهل (4)', cls: 'bg-[#DBEAFE] text-[#1D4ED8]' },
                   ] as const).map((r) => (
                     <button
                       key={r.id}
                       type="button"
                       onClick={() => handleRate(r.id)}
-                      className="py-3 px-2 rounded-2xl border border-[#E7E0D5] transition-all hover:scale-[1.02] cursor-pointer text-center"
-                      style={{ backgroundColor: r.bg, color: r.color }}
+                      className={`py-3 px-2 rounded-2xl border border-[#E7E0D5] transition-all hover:scale-[1.02] cursor-pointer text-center ${r.cls}`}
                     >
                       <p className="text-sm font-bold">{r.label}</p>
                       <p className="text-[10px] opacity-85 mt-0.5 font-semibold">

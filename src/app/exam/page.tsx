@@ -15,6 +15,7 @@ import {
 import { HSK1_EXAM_QUESTIONS } from '@/data/exam';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
+import { useFocus } from '@/lib/focus';
 import type { ExamSection } from '@/types/learning';
 
 const SECTION_LABELS: Record<ExamSection, string> = {
@@ -25,7 +26,14 @@ const SECTION_LABELS: Record<ExamSection, string> = {
 
 export default function ExamPage() {
   const { data, hydrated, recordExamAttempt } = useLearning();
+  const { bindLessonContext } = useFocus();
   const [phase, setPhase] = useState<'intro' | 'active' | 'result'>('intro');
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      bindLessonContext({ label: 'اختبار HSK 1 الشامل', hskLevel: 1 }, false);
+    });
+  }, [bindLessonContext]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
   const [secondsElapsed, setSecondsElapsed] = useState(0);

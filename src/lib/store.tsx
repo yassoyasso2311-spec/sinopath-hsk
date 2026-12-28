@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type {
   CustomDeckState,
@@ -120,8 +120,15 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'error'>('local');
+  const dataRef = useRef<LearningStoreData>(DEFAULT_STORE);
+  const autoSyncedUserRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const persistLocal = useCallback((next: LearningStoreData) => {
+    dataRef.current = next;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -309,6 +316,101 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
           persistLocal(next);
           return next;
         });
+
+        // Auto-push any unsynced guest items once per login so zero local hours/notes/progress are lost
+        if (autoSyncedUserRef.current !== authUser.id) {
+          autoSyncedUserRef.current = authUser.id;
+          const local = dataRef.current;
+          const uid = authUser.id;
+          const isUuid = (val: string) =>
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+          const cloudLessonIds = new Set((lessonsRes.data ?? []).map((r) => r.lesson_id));
+          const missingLessons = Object.values(local.lessonProgress)
+            .filter((lp) => !cloudLessonIds.has(lp.lessonId))
+            .map((lp) => ({
+              user_id: uid,
+              lesson_id: lp.lessonId,
+              completed: lp.completed,
+              best_score: lp.bestScore,
+              xp_earned: lp.xpEarned,
+              completed_at: lp.completedAt,
+            }));
+
+          const cloudSrsIds = new Set((srsRes.data ?? []).map((r) => r.word_id));
+          const missingSrs = Object.values(local.srsCards)
+            .filter((c) => !cloudSrsIds.has(c.wordId))
+            .map((c) => ({
+              user_id: uid,
+              word_id: c.wordId,
+              ease_factor: c.easeFactor,
+              interval_days: c.intervalDays,
+              repetitions: c.repetitions,
+              due_at: c.dueAt,
+              last_reviewed_at: c.lastReviewedAt ?? null,
+            }));
+
+          const cloudMasteryChars = new Set((masteryRes.data ?? []).map((r) => r.hanzi));
+          const missingMastery = Object.values(local.characterMastery)
+            .filter((m) => !cloudMasteryChars.has(m.hanzi))
+            .map((m) => ({
+              user_id: uid,
+              hanzi: m.hanzi,
+              stroke_attempts: m.strokeAttempts,
+              stroke_perfect: m.strokePerfect,
+              mastery_level: m.masteryLevel,
+              last_practiced_at: m.lastPracticedAt,
+            }));
+
+          const cloudSessionSigs = new Set(
+            (sessionsRes.data ?? []).map((r) => `${r.study_date}|${r.duration_minutes}|${r.notes}`)
+          );
+          const missingSessions = local.studySessions
+            .filter((s) => !isUuid(s.id) && !cloudSessionSigs.has(`${s.studyDate}|${s.durationMinutes}|${s.notes}`))
+            .map((s) => ({
+              user_id: uid,
+              study_date: s.studyDate,
+              duration_minutes: s.durationMinutes,
+              session_type: s.sessionType,
+              distractions_count: s.distractionsCount,
+              hsk_level: s.hskLevel,
+              notes: s.notes,
+            }));
+
+          const cloudNoteSigs = new Set(
+            (notesRes.data ?? []).map((r) => `${r.note_date}|${r.title}|${r.content}`)
+          );
+          const missingNotes = local.dailyNotes
+            .filter((n) => !isUuid(n.id) && !cloudNoteSigs.has(`${n.noteDate}|${n.title}|${n.content}`))
+            .map((n) => ({
+              user_id: uid,
+              note_date: n.noteDate,
+              title: n.title,
+              content: n.content,
+              mood: n.mood,
+            }));
+
+          const tasks: PromiseLike<unknown>[] = [];
+          if (missingLessons.length > 0) {
+            tasks.push(supabase.from('lesson_progress').upsert(missingLessons, { onConflict: 'user_id,lesson_id' }));
+          }
+          if (missingSrs.length > 0) {
+            tasks.push(supabase.from('srs_cards').upsert(missingSrs, { onConflict: 'user_id,word_id' }));
+          }
+          if (missingMastery.length > 0) {
+            tasks.push(supabase.from('character_mastery').upsert(missingMastery, { onConflict: 'user_id,hanzi' }));
+          }
+          if (missingSessions.length > 0) {
+            tasks.push(supabase.from('study_sessions').insert(missingSessions));
+          }
+          if (missingNotes.length > 0) {
+            tasks.push(supabase.from('daily_notes').insert(missingNotes));
+          }
+          if (tasks.length > 0) {
+            await Promise.allSettled(tasks);
+          }
+        }
+
         setSyncStatus('synced');
       } catch {
         setSyncStatus('error');
