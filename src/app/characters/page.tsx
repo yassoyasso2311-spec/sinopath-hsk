@@ -4,8 +4,10 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   CheckCircle2,
+  ExternalLink,
   Flame,
   Gamepad2,
+  GitBranch,
   Layers,
   PenTool,
   Play,
@@ -22,18 +24,28 @@ import {
   PICTOGRAPH_CHARACTERS,
   STROKE_ORDER_RULES_AR,
 } from '@/data/characters';
+import { ALAA_CHANNEL_URL, ALAA_CHAR_VIDEOS } from '@/data/lessons-enrichment';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
+import { useFocus } from '@/lib/focus';
 import { HanziStrokePad } from '@/components/HanziStrokePad';
 import { ChineasyArt } from '@/components/ChineasyArt';
+import { CharacterFamilyTree } from '@/components/CharacterFamilyTree';
 import { getToneColor } from '@/components/ToneText';
 
 function CharactersStudioInner() {
   const searchParams = useSearchParams();
   const initialCharParam = searchParams.get('char');
   const { data, hydrated, recordStrokePractice, addXp } = useLearning();
+  const { bindLessonContext } = useFocus();
 
-  const [tab, setTab] = useState<'stroke' | 'visual' | 'arcade'>('stroke');
+  useEffect(() => {
+    queueMicrotask(() => {
+      bindLessonContext({ label: 'استوديو الرموز والكتابة', hskLevel: 1 }, false);
+    });
+  }, [bindLessonContext]);
+
+  const [tab, setTab] = useState<'stroke' | 'families' | 'visual' | 'arcade'>('stroke');
   const [unitFilter, setUnitFilter] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [writingOnly, setWritingOnly] = useState(false);
@@ -41,6 +53,7 @@ function CharactersStudioInner() {
     initialCharParam ? initialCharParam : '水'
   );
   const [showRules, setShowRules] = useState(false);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
 
   // Writer Arcade game state
   const [gameActive, setGameActive] = useState(false);
@@ -189,6 +202,16 @@ function CharactersStudioInner() {
           </button>
           <button
             type="button"
+            onClick={() => setTab('families')}
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              tab === 'families' ? 'bg-white text-[#C83E2B] shadow-sm' : 'text-[#57534E]'
+            }`}
+          >
+            <GitBranch className="h-4 w-4" />
+            <span>شجرة العائلات</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('visual')}
             className={`px-3.5 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               tab === 'visual' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
@@ -209,6 +232,17 @@ function CharactersStudioInner() {
           </button>
         </div>
       </div>
+
+      {/* Tab: Character Family Trees & Lookalikes */}
+      {tab === 'families' && (
+        <CharacterFamilyTree
+          activeChar={selectedChar}
+          onSelectChar={(ch) => {
+            setSelectedChar(ch);
+            setTab('stroke');
+          }}
+        />
+      )}
 
       {/* Tab 1: Stroke Order Canvas + Complete 300-Char Selector */}
       {tab === 'stroke' && (
@@ -273,6 +307,45 @@ function CharactersStudioInner() {
                 ))}
               </div>
               <p className="text-sm text-[#1C1917]/90 leading-relaxed">{activeMeta.mnemonicAr}</p>
+
+              {/* Same-Radical Sibling Family Strip */}
+              {(() => {
+                const siblings = HSK1_CHARACTERS.filter(
+                  (c) => c.radical === activeMeta.radical && c.char !== activeMeta.char
+                ).slice(0, 6);
+                if (siblings.length === 0) return null;
+                return (
+                  <div className="pt-2.5 border-t border-[#E7E0D5] space-y-2">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span className="text-[#57534E]">
+                        أقارب الرمز في نفس العائلة (الجذر <span className="font-zh text-[#C83E2B]">{activeMeta.radical}</span>):
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTab('families')}
+                        className="text-[#1D7A63] hover:underline cursor-pointer"
+                      >
+                        فتح شجرة العائلات ←
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {siblings.map((sib) => (
+                        <button
+                          key={sib.char}
+                          type="button"
+                          onClick={() => setSelectedChar(sib.char)}
+                          className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E7E0D5] hover:border-[#C83E2B] inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                        >
+                          <span className="font-zh text-base font-bold" style={{ color: getToneColor(sib.tone) }}>
+                            {sib.char}
+                          </span>
+                          <span className="text-[#57534E]">{sib.arabic.split('/')[0].trim()}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="rounded-2xl border border-[#E7E0D5] overflow-hidden">
@@ -544,6 +617,71 @@ function CharactersStudioInner() {
           )}
         </div>
       )}
+
+      {/* Alaa Hussein Character Writing Video Lessons */}
+      <div className="paper-card p-5 sm:p-6 bg-white space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[#1C1917]">
+              دروس كتابة الرموز الصينية بالفيديو — أ. آلاء حسين (هنذاكر صيني)
+            </h2>
+            <p className="text-xs text-[#78716C] mt-0.5">
+              اضغط على أي رمز لمشاهدة شرح أصله وطريقة كتابته بالعربية.
+            </p>
+          </div>
+          <a
+            href={ALAA_CHANNEL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1 hover:underline"
+          >
+            <span>قناة هنذاكر صيني</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+
+        {activeVideoId && ALAA_CHAR_VIDEOS.some((v) => v.youtubeId === activeVideoId) && (
+          <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#E7E0D5]">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${activeVideoId}?rel=0&hl=ar&autoplay=1`}
+              title="كورس كتابة الرموز الصينية — هنذاكر صيني"
+              className="w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {ALAA_CHAR_VIDEOS.map((vid) => {
+            const isActive = activeVideoId === vid.youtubeId;
+            return (
+              <button
+                key={vid.youtubeId}
+                type="button"
+                onClick={() => {
+                  setActiveVideoId(vid.youtubeId);
+                  setSelectedChar(vid.char);
+                }}
+                className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer space-y-1.5 ${
+                  isActive
+                    ? 'bg-[#FBECE9] border-[#C83E2B]'
+                    : 'bg-[#FAF7F2] border-[#E7E0D5] hover:border-[#C83E2B]'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-zh text-2xl font-bold text-[#C83E2B]">{vid.char}</span>
+                  <span className="text-[11px] font-bold text-[#78716C] inline-flex items-center gap-1">
+                    {vid.durationAr}
+                    <Play className="h-3.5 w-3.5 text-[#C83E2B]" />
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-[#1C1917] leading-snug">{vid.titleAr}</p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

@@ -290,7 +290,7 @@ export function GrammarStageStudio({ lesson, onCompleteStage }: GrammarStageStud
                   </button>
                   <div className="space-y-1 max-w-lg">
                     <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-[#FDE68A]">
-                      فيديو شرح بالعربية · {video.durationAr}
+                      منهج قناة هنذاكر صيني — أ. آلاء حسين · {video.durationAr}
                     </span>
                     <h4 className="text-base sm:text-lg font-bold leading-snug pt-1">{video.titleAr}</h4>
                     <p className="text-xs text-white/75">القناة: {video.channelAr}</p>
@@ -307,15 +307,26 @@ export function GrammarStageStudio({ lesson, onCompleteStage }: GrammarStageStud
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
                 <span>يعمل عبر youtube-nocookie لخصوصية أعلى وسرعة تحميل ممتازة.</span>
-                <a
-                  href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#C83E2B] font-bold hover:underline"
-                >
-                  <span>فتح على YouTube</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                <div className="flex items-center gap-3">
+                  <a
+                    href="https://www.youtube.com/@Alaa_Hussein_Hnzakrceny"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#1D7A63] font-bold hover:underline"
+                  >
+                    <span>قناة هنذاكر صيني</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#C83E2B] font-bold hover:underline"
+                  >
+                    <span>فتح على YouTube</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           )}

@@ -15,11 +15,11 @@ import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { rateSrsCard, type SrsRating } from '@/lib/srs';
 
-const STORAGE_KEY = 'daoming_hsk_store_v3';
+const STORAGE_KEY = 'daosino_hsk_store_v4';
 
 const DEFAULT_STORE: LearningStoreData = {
   profile: {
-    displayName: 'متعلم داومينغ',
+    displayName: 'متعلم داو سينو',
     nativeLang: 'ar',
     currentHskLevel: 1,
     dailyGoalXp: 50,
@@ -110,6 +110,7 @@ interface LearningContextValue {
   updateHourTargets: (hsk1Hours: number, courseHours: number) => void;
   resetLocalProgress: () => void;
   refreshCloudData: () => Promise<void>;
+  pushLocalProgressToCloud: () => Promise<boolean>;
 }
 
 const LearningContext = createContext<LearningContextValue | null>(null);
@@ -323,6 +324,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw =
           window.localStorage.getItem(STORAGE_KEY) ??
+          window.localStorage.getItem('daoming_hsk_store_v3') ??
           window.localStorage.getItem('daomeng_hsk_store_v3') ??
           window.localStorage.getItem('sino_hsk_store_v3') ??
           window.localStorage.getItem('sinopath_hsk_store_v2') ??
@@ -330,12 +332,18 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<LearningStoreData>;
           const today = getTodayDateString();
+          const rawName = parsed.profile?.displayName?.trim();
+          const cleanDisplayName =
+            !rawName || /^متعلم (داو|سينو|Sino)/.test(rawName)
+              ? DEFAULT_STORE.profile.displayName
+              : rawName;
           setData({
             ...DEFAULT_STORE,
             ...parsed,
             profile: {
               ...DEFAULT_STORE.profile,
               ...parsed.profile,
+              displayName: cleanDisplayName,
               todayXp: parsed.profile?.lastStudyDate === today ? (parsed.profile?.todayXp ?? 0) : 0,
               targetHsk1Hours: parsed.profile?.targetHsk1Hours ?? 60,
               targetCourseHours: parsed.profile?.targetCourseHours ?? 600,
@@ -1032,6 +1040,145 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadCloudData, user]);
 
+  const pushLocalProgressToCloud = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
+    const supabase = createClient();
+    if (!supabase) return false;
+    setSyncStatus('syncing');
+    try {
+      const uid = user.id;
+      const snapshot = data;
+      const isUuid = (val: string) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+      // 1. Profile upsert
+      await supabase.from('profiles').upsert({
+        id: uid,
+        display_name: snapshot.profile.displayName,
+        native_lang: snapshot.profile.nativeLang,
+        current_hsk_level: snapshot.profile.currentHskLevel,
+        daily_goal_xp: snapshot.profile.dailyGoalXp,
+        total_xp: snapshot.profile.totalXp,
+        current_streak: snapshot.profile.currentStreak,
+        longest_streak: snapshot.profile.longestStreak,
+        last_study_date: snapshot.profile.lastStudyDate,
+        target_hsk1_hours: snapshot.profile.targetHsk1Hours,
+        target_course_hours: snapshot.profile.targetCourseHours,
+      });
+
+      // 2. Lesson progress upsert
+      const lessonRows = Object.values(snapshot.lessonProgress).map((lp) => ({
+        user_id: uid,
+        lesson_id: lp.lessonId,
+        completed: lp.completed,
+        best_score: lp.bestScore,
+        xp_earned: lp.xpEarned,
+        completed_at: lp.completedAt,
+      }));
+      if (lessonRows.length > 0) {
+        await supabase
+          .from('lesson_progress')
+          .upsert(lessonRows, { onConflict: 'user_id,lesson_id' });
+      }
+
+      // 3. SRS cards upsert
+      const srsRows = Object.values(snapshot.srsCards).map((c) => ({
+        user_id: uid,
+        word_id: c.wordId,
+        ease_factor: c.easeFactor,
+        interval_days: c.intervalDays,
+        repetitions: c.repetitions,
+        due_at: c.dueAt,
+        last_reviewed_at: c.lastReviewedAt ?? null,
+      }));
+      if (srsRows.length > 0) {
+        await supabase.from('srs_cards').upsert(srsRows, { onConflict: 'user_id,word_id' });
+      }
+
+      // 4. Character mastery upsert
+      const masteryRows = Object.values(snapshot.characterMastery).map((m) => ({
+        user_id: uid,
+        hanzi: m.hanzi,
+        stroke_attempts: m.strokeAttempts,
+        stroke_perfect: m.strokePerfect,
+        mastery_level: m.masteryLevel,
+        last_practiced_at: m.lastPracticedAt,
+      }));
+      if (masteryRows.length > 0) {
+        await supabase
+          .from('character_mastery')
+          .upsert(masteryRows, { onConflict: 'user_id,hanzi' });
+      }
+
+      // 5. Append-only tables: only insert local items not yet saved with UUIDs
+      const existingSessions = await supabase
+        .from('study_sessions')
+        .select('study_date,duration_minutes,notes')
+        .eq('user_id', uid);
+      const sessionSigSet = new Set(
+        (existingSessions.data ?? []).map((r) => `${r.study_date}|${r.duration_minutes}|${r.notes}`)
+      );
+      const newSessions = snapshot.studySessions
+        .filter((s) => !isUuid(s.id) && !sessionSigSet.has(`${s.studyDate}|${s.durationMinutes}|${s.notes}`))
+        .map((s) => ({
+          user_id: uid,
+          study_date: s.studyDate,
+          duration_minutes: s.durationMinutes,
+          session_type: s.sessionType,
+          distractions_count: s.distractionsCount,
+          hsk_level: s.hskLevel,
+          notes: s.notes,
+        }));
+      if (newSessions.length > 0) {
+        await supabase.from('study_sessions').insert(newSessions);
+      }
+
+      const existingNotes = await supabase
+        .from('daily_notes')
+        .select('note_date,title,content')
+        .eq('user_id', uid);
+      const noteSigSet = new Set(
+        (existingNotes.data ?? []).map((r) => `${r.note_date}|${r.title}|${r.content}`)
+      );
+      const newNotes = snapshot.dailyNotes
+        .filter((n) => !isUuid(n.id) && !noteSigSet.has(`${n.noteDate}|${n.title}|${n.content}`))
+        .map((n) => ({
+          user_id: uid,
+          note_date: n.noteDate,
+          title: n.title,
+          content: n.content,
+          mood: n.mood,
+        }));
+      if (newNotes.length > 0) {
+        await supabase.from('daily_notes').insert(newNotes);
+      }
+
+      const existingDecks = await supabase
+        .from('custom_decks')
+        .select('title')
+        .eq('user_id', uid);
+      const deckTitles = new Set((existingDecks.data ?? []).map((r) => r.title));
+      const newDecks = snapshot.customDecks
+        .filter((d) => d.id !== 'deck-essentials' && !isUuid(d.id) && !deckTitles.has(d.title))
+        .map((d) => ({
+          user_id: uid,
+          title: d.title,
+          description: d.description,
+          word_ids: d.wordIds,
+        }));
+      if (newDecks.length > 0) {
+        await supabase.from('custom_decks').insert(newDecks);
+      }
+
+      await loadCloudData(user);
+      setSyncStatus('synced');
+      return true;
+    } catch {
+      setSyncStatus('error');
+      return false;
+    }
+  }, [data, loadCloudData, user]);
+
   return (
     <LearningContext.Provider
       value={{
@@ -1062,6 +1209,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         updateHourTargets,
         resetLocalProgress,
         refreshCloudData,
+        pushLocalProgressToCloud,
       }}
     >
       {children}

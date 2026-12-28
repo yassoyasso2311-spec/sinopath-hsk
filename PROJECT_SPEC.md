@@ -1,7 +1,7 @@
-# DaoMing (داومينغ · 道明) — Architecture & Product Specification
+# DaoSino (داو سينو) — Architecture & Product Specification
 
 ## 1. Project Overview
-**DaoMing (داومينغ · 道明)** is an Arabic-first (RTL) Chinese language learning web application fully aligned with the official global **New HSK 3.0 (`GF0025-2021`)** standard, starting thoroughly from **HSK 1** (500 official words, 300 official characters, 48 official grammar points) with a standalone global roadmap and uniform level architecture across HSK 1–9.
+**DaoSino (داو سينو)** is an Arabic-first (RTL) Chinese language learning web application fully aligned with the official global **New HSK 3.0 (`GF0025-2021`)** standard, starting thoroughly from **HSK 1** (500 official words, 300 official characters, 48 official grammar points) with a standalone global roadmap and uniform level architecture across HSK 1–9.
 
 The product synthesizes the single strongest feature from each of the 17 reference Chinese-learning apps provided by the user.
 
@@ -19,7 +19,7 @@ The product synthesizes the single strongest feature from each of the 17 referen
 
 ## 3. 17-App Feature Synthesis (Extracted from Reference Screenshots)
 
-| # | Reference App | Signature Feature Integrated into DaoMing (道明) |
+| # | Reference App | Signature Feature Integrated into DaoSino (داو سينو) |
 |---|---|---|
 | 1 | **Lexilize Flashcards** | SRS flashcards with Arabic/Chinese meanings, custom decks, swipe/quiz review modes |
 | 2 | **Talk Chineasy** | Spoken conversational dialogues & listening/shadowing practice |

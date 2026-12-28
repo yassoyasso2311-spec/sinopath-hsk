@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, use, useMemo, useState } from 'react';
+import React, { Suspense, use, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -27,6 +27,7 @@ import {
 import { CHARACTER_BY_CHAR } from '@/data/characters';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
+import { useFocus } from '@/lib/focus';
 import { usePlecoPopup } from '@/components/PlecoPopup';
 import { ToneText } from '@/components/ToneText';
 import { HanziStrokePad } from '@/components/HanziStrokePad';
@@ -55,7 +56,24 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
   const { lessonId } = use(params);
   const lesson = ALL_LESSON_BY_ID[lessonId];
   const { data, hydrated, markLessonStageComplete, toggleSavedWord } = useLearning();
+  const { bindLessonContext } = useFocus();
   const { openWordById } = usePlecoPopup();
+
+  useEffect(() => {
+    if (!lesson) return;
+    const hskLevel = lesson.hskLevel ?? 1;
+    const day = lesson.dayNumber ?? lesson.order;
+    queueMicrotask(() => {
+      bindLessonContext(
+        {
+          label: `HSK ${hskLevel} · اليوم ${day}: ${lesson.titleAr}`,
+          hskLevel,
+          lessonId: lesson.id,
+        },
+        true
+      );
+    });
+  }, [lesson, bindLessonContext]);
 
   const [activeStage, setActiveStage] = useState<LessonStageKey>('words');
   const [showPinyin, setShowPinyin] = useState(true);

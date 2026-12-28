@@ -162,11 +162,13 @@ for (const l of ALL_LESSONS) {
 
 // 8. Brand & Renumbering Cleanliness Scan across src/
 const bannedStrings = [
+  'DaoMing',
+  'داومينغ',
+  '道明',
   'DaoMeng',
   'داو مِنغ',
   '道梦',
   'SinoPath',
-  'سينو',
   'الجزء الأول',
   'الجزء الثاني',
   'الجزء الثالث',
@@ -189,11 +191,13 @@ for (const file of walk(path.resolve(ROOT, 'src'))) {
   for (const banned of bannedStrings) {
     assert(!content.includes(banned), `Found outdated string "${banned}" in ${rel}`);
   }
-  if (rel !== 'src/lib/store.tsx') {
-    assert(!content.includes('daomeng'), `Found leftover "daomeng" in ${rel}`);
-  } else {
-    const matches = content.match(/daomeng/g) || [];
-    assert(matches.length <= 1, `Expected at most 1 migration reference to "daomeng" in store.tsx, found ${matches.length}`);
+  for (const legacyKey of ['daoming', 'daomeng']) {
+    if (rel !== 'src/lib/store.tsx') {
+      assert(!content.includes(legacyKey), `Found leftover "${legacyKey}" in ${rel}`);
+    } else {
+      const matches = content.match(new RegExp(legacyKey, 'g')) || [];
+      assert(matches.length <= 1, `Expected at most 1 migration reference to "${legacyKey}" in store.tsx, found ${matches.length}`);
+    }
   }
 }
 
@@ -203,7 +207,7 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('✅ HSK 3.0 (GF0025-2021) & DaoMing Brand Compliance Audit PASSED!');
+console.log('✅ HSK 3.0 (GF0025-2021) & DaoSino Brand Compliance Audit PASSED!');
 console.log(`   - Official syllabus JSONs: ${sumWords} words, ${sumChars} chars, ${sumGrammar} grammar`);
 console.log(`   - HSK 1 active: ${HSK1_VOCAB.length} words, ${HSK1_CHARACTERS.length} chars, ${HSK1_OFFICIAL_GRAMMAR.length} grammar, ${HSK1_DAILY_LESSONS.length} daily lessons`);
 console.log(`   - HSK 2 active: ${HSK2_VOCAB.length} curated words, ${HSK2_DAILY_LESSONS.length} daily lessons, 300/300 stroke JSONs`);

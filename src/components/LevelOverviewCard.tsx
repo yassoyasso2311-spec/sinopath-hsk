@@ -190,7 +190,7 @@ export function LevelOverviewCard({
 
         {showStandardNote && (
           <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#1D4ED8]/20 text-xs text-[#1E3A8A] leading-relaxed">
-            <strong>ملاحظة علمية دقيقة:</strong> يعتمد موقع <strong>داومينغ DaoMing</strong> على المعيار الوطني الرسمي الشامل{' '}
+            <strong>ملاحظة علمية دقيقة:</strong> يعتمد موقع <strong>داو سينو DaoSino</strong> على المعيار الوطني الرسمي الشامل{' '}
             <strong dir="ltr">GF0025-2021</strong> ({info.cumWords.toLocaleString('en-US')} كلمة تراكمية ·{' '}
             {info.cumChars.toLocaleString('en-US')} رمز · {info.cumGrammar} نقطة قواعد) لأنه الأشمل للمناهج، بينما
             يحدد دليل الامتحان التطبيقي الحديث (<span dir="ltr">CTI 2025/2026</span>) حدًا أدنى تراكميًا قدره{' '}

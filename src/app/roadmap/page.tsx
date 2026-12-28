@@ -60,7 +60,7 @@ export default function GlobalRoadmapPage() {
               الخريطة العامة لتعلّم اللغة الصينية (HSK 1 حتى HSK 9)
             </h1>
             <p className="text-sm text-[#57534E] leading-relaxed">
-              تمنحك هذه الخريطة رؤية شاملة للرحلة الكاملة من الصفر وحتى الطلاقة الأكاديمية والترجمة. تتّبع جميع المستويات في <strong>داومينغ DaoMing</strong> نفس الهيكل الموحّد: تعريف المستوى وأهدافه بعلامة (✓) ← دروس يومية من 7 مراحل (كلمات، جمل، قواعد بالفيديو والتدريبات، كتابة، تحدث، حوار، مراجعة وامتحان شامل) ← كتاب قراءة متدرّج.
+              تمنحك هذه الخريطة رؤية شاملة للرحلة الكاملة من الصفر وحتى الطلاقة الأكاديمية والترجمة. تتّبع جميع المستويات في <strong>داو سينو DaoSino</strong> نفس الهيكل الموحّد: تعريف المستوى وأهدافه بعلامة (✓) ← دروس يومية من 7 مراحل (كلمات، جمل، قواعد بالفيديو والتدريبات، كتابة، تحدث، حوار، مراجعة وامتحان شامل) ← كتاب قراءة متدرّج.
             </p>
           </div>
 
@@ -246,7 +246,7 @@ export default function GlobalRoadmapPage() {
       <section className="paper-card p-5 sm:p-6 bg-[#FAF7F2] border border-[#E7E0D5] space-y-3">
         <div className="flex items-center gap-2 text-sm font-bold text-[#1C1917]">
           <Layers className="h-4 w-4 text-[#C83E2B]" />
-          <span>البنية الموحدة لجميع المستويات داخل داومينغ DaoMing (HSK 1 حتى HSK 9)</span>
+          <span>البنية الموحدة لجميع المستويات داخل داو سينو DaoSino (HSK 1 حتى HSK 9)</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-center text-xs font-bold">
           {[

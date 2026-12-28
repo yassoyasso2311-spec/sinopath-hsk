@@ -1,7 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, HelpCircle, PenTool, Play, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  HelpCircle,
+  PenTool,
+  Play,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import HanziWriter from 'hanzi-writer';
 
 interface HanziCharacterJson {
@@ -40,7 +49,7 @@ interface HanziStrokePadProps {
   char: string;
   size?: number;
   initialMode?: 'animate' | 'quiz';
-  onQuizComplete?: (perfect: boolean, mistakes: number) => void;
+  onQuizComplete?: (perfect: boolean, mistakes: number, accuracyPct?: number) => void;
   compact?: boolean;
 }
 
@@ -55,29 +64,53 @@ export function HanziStrokePad({
   const writerRef = useRef<HanziWriter | null>(null);
   const initialModeRef = useRef<'animate' | 'quiz'>(initialMode);
   const onQuizCompleteRef = useRef(onQuizComplete);
+  const currentStrokeRef = useRef(0);
+  const totalStrokesRef = useRef(0);
 
   const [mode, setMode] = useState<'animate' | 'quiz'>(initialMode);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const [done, setDone] = useState(false);
+  const [charData, setCharData] = useState<HanziCharacterJson | null>(null);
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
+  const [currentStrokeNum, setCurrentStrokeNum] = useState(0);
+  const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
     onQuizCompleteRef.current = onQuizComplete;
   }, [onQuizComplete]);
 
+  useEffect(() => {
+    const syncTheme = () => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    };
+    queueMicrotask(syncTheme);
+    window.addEventListener('daosino-theme-change', syncTheme);
+    return () => window.removeEventListener('daosino-theme-change', syncTheme);
+  }, []);
+
   const startQuiz = useCallback((writer: HanziWriter) => {
     setDone(false);
     setMistakes(0);
+    setCurrentStrokeNum(0);
+    currentStrokeRef.current = 0;
     writer.quiz({
       onMistake: () => {
         setMistakes((m) => m + 1);
       },
+      onCorrectStroke: (data) => {
+        const nextIdx = data.strokeNum + 1;
+        currentStrokeRef.current = nextIdx;
+        setCurrentStrokeNum(nextIdx);
+      },
       onComplete: (summaryData) => {
         setDone(true);
         const totalMistakes = summaryData.totalMistakes;
+        const strokesTotal = totalStrokesRef.current || currentStrokeRef.current || 1;
+        const acc = Math.max(0, Math.round((strokesTotal / (strokesTotal + totalMistakes)) * 100));
         setMistakes(totalMistakes);
-        onQuizCompleteRef.current?.(totalMistakes === 0, totalMistakes);
+        onQuizCompleteRef.current?.(totalMistakes === 0, totalMistakes, acc);
       },
     });
   }, []);
@@ -94,6 +127,9 @@ export function HanziStrokePad({
       setError(null);
       setDone(false);
       setMistakes(0);
+      setActiveStepIdx(0);
+      setCurrentStrokeNum(0);
+      currentStrokeRef.current = 0;
     });
 
     const startMode = initialModeRef.current;
@@ -104,16 +140,23 @@ export function HanziStrokePad({
       padding: 16,
       showOutline: true,
       showCharacter: startMode === 'animate',
-      strokeColor: '#1C1917',
-      radicalColor: '#C83E2B',
-      outlineColor: '#DDD4C6',
-      drawingColor: '#1D7A63',
+      strokeColor: isDark ? '#F5F0E8' : '#1C1917',
+      radicalColor: isDark ? '#E85D4A' : '#C83E2B',
+      outlineColor: isDark ? '#4A423A' : '#DDD4C6',
+      drawingColor: isDark ? '#34D399' : '#1D7A63',
       drawingWidth: 16,
-      highlightColor: '#D9822B',
+      highlightColor: isDark ? '#F59E0B' : '#D9822B',
       strokeAnimationSpeed: 1.05,
       delayBetweenStrokes: 220,
       showHintAfterMisses: 2,
-      charDataLoader: async (character) => loadCharData(character),
+      charDataLoader: async (character) => {
+        const json = await loadCharData(character);
+        if (!cancelled) {
+          totalStrokesRef.current = json.strokes.length;
+          setCharData(json);
+        }
+        return json;
+      },
       onLoadCharDataSuccess: () => {
         if (cancelled) return;
         setLoading(false);
@@ -139,16 +182,37 @@ export function HanziStrokePad({
       writer.cancelQuiz();
       writerRef.current = null;
     };
-  }, [char, size, startQuiz]);
+  }, [char, size, isDark, startQuiz]);
+
+  const totalStrokes = charData?.strokes.length ?? 0;
+  const accuracyPct =
+    totalStrokes > 0
+      ? Math.max(0, Math.round((totalStrokes / (totalStrokes + mistakes)) * 100))
+      : 100;
 
   const handleAnimate = () => {
     setMode('animate');
     setDone(false);
+    setActiveStepIdx(0);
     const writer = writerRef.current;
     if (!writer) return;
     writer.cancelQuiz();
     writer.showCharacter();
     writer.animateCharacter();
+  };
+
+  const handleAnimateStep = (idx: number) => {
+    if (totalStrokes === 0) return;
+    const bounded = Math.max(0, Math.min(totalStrokes - 1, idx));
+    setMode('animate');
+    setDone(false);
+    setActiveStepIdx(bounded);
+    const writer = writerRef.current;
+    if (!writer) return;
+    writer.cancelQuiz();
+    writer.showOutline();
+    writer.hideCharacter();
+    writer.animateStroke(bounded).catch(() => {});
   };
 
   const handleQuiz = () => {
@@ -160,11 +224,21 @@ export function HanziStrokePad({
   };
 
   const handleHint = () => {
-    writerRef.current?.highlightStroke(0).catch(() => {});
+    const idx = Math.max(0, Math.min(Math.max(0, totalStrokes - 1), currentStrokeRef.current));
+    writerRef.current?.highlightStroke(idx).catch(() => {});
   };
 
+  const accuracyLabel =
+    accuracyPct === 100
+      ? 'إتقان كامل!'
+      : accuracyPct >= 80
+      ? 'ممتاز جداً!'
+      : accuracyPct >= 60
+      ? 'جيد — استمر!'
+      : 'حاول مرة أخرى';
+
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-3 w-full">
       {!compact && (
         <div className="inline-flex p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
           <button
@@ -175,7 +249,7 @@ export function HanziStrokePad({
             }`}
           >
             <Play className="h-3.5 w-3.5" />
-            <span>ترتيب الحركات</span>
+            <span>دليل الحركات</span>
           </button>
           <button
             type="button"
@@ -211,12 +285,15 @@ export function HanziStrokePad({
 
         {done && (
           <div className="absolute bottom-2 inset-x-2 px-3 py-1.5 rounded-xl bg-[#1D7A63] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>{mistakes === 0 ? 'ممتاز بدون أي خطأ!' : `أحسنت! (${mistakes} أخطاء)`}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>
+              دقة الرسم: {accuracyPct}% — {accuracyLabel}
+            </span>
           </div>
         )}
       </div>
 
+      {/* Main Controls */}
       <div className="flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
@@ -224,7 +301,7 @@ export function HanziStrokePad({
           className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#F3EDE3] text-[#1C1917] hover:bg-[#E7E0D5] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          <span>إعادة العرض</span>
+          <span>عرض كامل</span>
         </button>
 
         {compact && (
@@ -238,6 +315,32 @@ export function HanziStrokePad({
           </button>
         )}
 
+        {!compact && totalStrokes > 0 && mode === 'animate' && (
+          <>
+            <button
+              type="button"
+              disabled={activeStepIdx <= 0}
+              onClick={() => handleAnimateStep(activeStepIdx - 1)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] hover:border-[#C83E2B] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span>السابقة</span>
+            </button>
+            <span className="px-2.5 py-1 rounded-lg bg-[#E8F4F0] text-[#1D7A63] text-xs font-bold">
+              شرطة {activeStepIdx + 1} / {totalStrokes}
+            </span>
+            <button
+              type="button"
+              disabled={activeStepIdx >= totalStrokes - 1}
+              onClick={() => handleAnimateStep(activeStepIdx + 1)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#1D7A63] text-white hover:bg-[#166250] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <span>الشرطة التالية</span>
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
+
         {mode === 'quiz' && (
           <>
             <button
@@ -246,15 +349,65 @@ export function HanziStrokePad({
               className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FBF2E6] text-[#B45309] border border-[#D9822B]/25 hover:bg-[#D9822B]/15 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <HelpCircle className="h-3.5 w-3.5" />
-              <span>تلميح</span>
+              <span>تلميح الشرطة</span>
             </button>
-            <span className="px-2.5 py-1 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-xs text-[#57534E] inline-flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-[#D9822B]" />
-              <span>أخطاء: {mistakes}</span>
+            {totalStrokes > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-xs text-[#57534E]">
+                شرطة {Math.min(currentStrokeNum + 1, totalStrokes)}/{totalStrokes}
+              </span>
+            )}
+            <span className="px-2.5 py-1 rounded-lg bg-[#E8F4F0] text-[#1D7A63] text-xs font-bold inline-flex items-center gap-1">
+              <Sparkles className="h-3 w-3" />
+              <span>الدقة: {accuracyPct}%</span>
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-[#FBECE9] text-[#C83E2B] text-xs font-semibold">
+              أخطاء: {mistakes}
             </span>
           </>
         )}
       </div>
+
+      {/* Step-by-Step Progressive Stroke Order Strip */}
+      {!compact && charData && charData.strokes.length > 0 && (
+        <div className="w-full pt-2 space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-bold text-[#78716C] px-1">
+            <span>خطوات رسم الرمز بالترتيب (اضغط أي خطوة لإعادتها)</span>
+            <span>{charData.strokes.length} شرطات</span>
+          </div>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {charData.strokes.slice(0, 16).map((_, stepIdx) => {
+              const selected = mode === 'animate' && activeStepIdx === stepIdx;
+              return (
+                <button
+                  key={`${char}-step-${stepIdx}`}
+                  type="button"
+                  onClick={() => handleAnimateStep(stepIdx)}
+                  className={`relative h-11 w-11 rounded-xl border p-1 transition-all cursor-pointer ${
+                    selected
+                      ? 'bg-[#FBECE9] border-[#C83E2B] ring-1 ring-[#C83E2B]/30 scale-105'
+                      : 'bg-[#FAF7F2] border-[#E7E0D5] hover:border-[#C83E2B]'
+                  }`}
+                  title={`عرض الشرطة رقم ${stepIdx + 1}`}
+                >
+                  <span className="absolute top-0.5 right-1 text-[9px] font-bold text-[#78716C] leading-none">
+                    {stepIdx + 1}
+                  </span>
+                  <svg viewBox="0 0 1024 1024" className="w-full h-full">
+                    <g transform="scale(1, -1) translate(0, -900)">
+                      {charData.strokes.map((d, idx) => {
+                        let fill = isDark ? 'rgba(245,240,232,0.14)' : 'rgba(28,25,23,0.12)';
+                        if (idx < stepIdx) fill = isDark ? '#CFC7BC' : '#1C1917';
+                        else if (idx === stepIdx) fill = '#C83E2B';
+                        return <path key={idx} d={d} fill={fill} />;
+                      })}
+                    </g>
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

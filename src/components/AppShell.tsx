@@ -11,22 +11,28 @@ import {
   Compass,
   Flame,
   GraduationCap,
+  Info,
   Layers,
   Map,
+  Moon,
   PenTool,
   Search,
   Sparkles,
+  Sun,
   Target,
   Timer,
   User,
 } from 'lucide-react';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
+import { useTheme } from '@/lib/theme';
 import { BrandLogo } from '@/components/BrandLogo';
+import { FloatingPomodoroBar } from '@/components/FloatingPomodoroBar';
 
 const UTILITY_SECTIONS = [
   { href: '/', label: 'التهيئة والتركيز', shortLabel: 'التركيز', icon: Target },
   { href: '/roadmap', label: 'الخريطة العامة (HSK 1–9)', shortLabel: 'الخريطة', icon: Compass },
+  { href: '/about', label: 'عن الموقع والمنهجية', shortLabel: 'عن الموقع', icon: Info },
 ];
 
 const NUMBERED_LEVELS = [
@@ -199,35 +205,36 @@ function ActiveFocusHeaderPill() {
   return (
     <Link
       href="/"
-      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#C83E2B] text-white text-xs font-bold animate-pulse"
+      className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#C83E2B] text-white text-xs font-bold animate-pulse"
       title="جلسة بومودورو نشطة — اضغط للعودة"
     >
       <Timer className="h-3.5 w-3.5" />
       <span dir="ltr">{`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`}</span>
-      <span className="hidden sm:inline">{phase === 'focus' ? 'تركيز' : 'استراحة'}</span>
+      <span>{phase === 'focus' ? 'تركيز' : 'استراحة'}</span>
     </Link>
   );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { data, hydrated, user, supabaseReady } = useLearning();
+  const { theme, hydrated: themeHydrated, toggleTheme } = useTheme();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2]">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 h-16 bg-[#FAF7F2]/92 backdrop-blur-md border-b border-[#E7E0D5]">
-        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
-          {/* DaoMing Brand Mark #13 */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <BrandLogo variant="compact" size={40} className="transition-transform group-hover:scale-105" />
+        <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+          {/* DaoSino Brand Mark */}
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+            <BrandLogo variant="compact" size={34} className="sm:h-10 sm:w-10 transition-transform group-hover:scale-105" />
             <div className="leading-tight">
-              <div className="text-base font-bold text-[#1C1917] flex items-center gap-1.5">
-                <span dir="ltr" className="tracking-tight">DaoMing</span>
-                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63]">
+              <div className="text-sm sm:text-base font-bold text-[#1C1917] flex items-center gap-1.5">
+                <span dir="ltr" className="tracking-tight">DaoSino</span>
+                <span className="hidden sm:inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63]">
                   HSK 3.0
                 </span>
               </div>
-              <p className="text-[11px] text-[#78716C] hidden sm:block">داومينغ · طريق الوضوح والنور للصينية</p>
+              <p className="text-[11px] text-[#78716C] hidden sm:block">داو سينو · طريقك لإتقان الصينية</p>
             </div>
           </Link>
 
@@ -240,31 +247,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>ابحث بالهانزي، Pinyin، أو العربية...</span>
           </Link>
 
-          {/* Gamification Counters + Active Pomodoro + Auth Pill */}
+          {/* Gamification Counters + Active Pomodoro (Desktop) + Theme Toggle + Auth Pill */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <ActiveFocusHeaderPill />
 
             <div
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/25 text-xs sm:text-sm font-semibold text-[#B45309]"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/25 text-xs sm:text-sm font-semibold text-[#B45309]"
               title="سلسلة الأيام المتتالية"
             >
-              <Flame className="h-4 w-4 text-[#D9822B]" />
+              <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#D9822B]" />
               <span suppressHydrationWarning>{hydrated ? data.profile.currentStreak : 1}</span>
             </div>
 
             <div
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/20 text-xs sm:text-sm font-semibold text-[#1D7A63]"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/20 text-xs sm:text-sm font-semibold text-[#1D7A63]"
               title="مجموع نقاط الخبرة XP"
             >
-              <Sparkles className="h-4 w-4 text-[#1D7A63]" />
+              <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#1D7A63]" />
               <span suppressHydrationWarning>{hydrated ? data.profile.totalXp : 0}</span>
               <span className="hidden sm:inline text-[11px] font-medium">XP</span>
             </div>
 
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-white border border-[#E7E0D5] text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917] transition-colors cursor-pointer"
+              aria-label="تبديل الوضع الداكن"
+              title={themeHydrated && theme === 'dark' ? 'التبديل للوضع النهاري' : 'التبديل للوضع الليلي'}
+            >
+              {themeHydrated && theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-[#D9822B]" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
             <Link
               href="/auth"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-[#E7E0D5] text-xs sm:text-sm font-medium text-[#1C1917] hover:bg-[#F3EDE3] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2 sm:px-3 rounded-xl bg-white border border-[#E7E0D5] text-xs sm:text-sm font-medium text-[#1C1917] hover:bg-[#F3EDE3] transition-colors"
               title="الحساب والمزامنة السحابية"
+              aria-label="الحساب والمزامنة السحابية"
             >
               {user ? (
                 <Cloud className="h-4 w-4 text-[#1D7A63]" />
@@ -314,10 +336,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-14">
           {children}
         </main>
       </div>
+
+      {/* Collapsible Floating Pomodoro Dock (all study routes except /) */}
+      <Suspense fallback={null}>
+        <FloatingPomodoroBar />
+      </Suspense>
 
       {/* Mobile Bottom Navigation */}
       <nav

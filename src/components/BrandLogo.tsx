@@ -9,10 +9,9 @@ interface BrandLogoProps {
 }
 
 /**
- * Official DaoMing (داومينغ · 道明) Brand Mark — Concept #13:
+ * Official DaoSino (داو سينو · طريق الصينية) Brand Mark:
  * Vermilion calligraphic Enso circle framing crisp ink 道 + golden auspicious cloud.
- * - `compact`: header emblem for sticky header beside straight bold wordmark (`DaoMing` / داومينغ)
- * - `badge`: full emblem with curved semicircular `DaoMing` arc beneath the circle
+ * Uses CSS theme variables so the mark looks razor-sharp in both light and dark modes.
  */
 export function BrandLogo({ variant = 'compact', size = 40, className = '' }: BrandLogoProps) {
   if (variant === 'badge') {
@@ -26,11 +25,11 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
         xmlns="http://www.w3.org/2000/svg"
         className={className}
         role="img"
-        aria-label="DaoMing — داومينغ (道明)"
+        aria-label="DaoSino — داو سينو (طريق الصينية)"
       >
         <defs>
           <path
-            id="daoming-lower-arc"
+            id="daosino-lower-arc"
             d="M 28 112 A 64 64 0 0 0 152 112"
             fill="none"
           />
@@ -62,7 +61,7 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
         <g transform="translate(113, 39) scale(0.95)">
           <path
             d="M 6 20 C 1 20 0 14 5 12 C 4 6 12 3 17 8 C 20 3 30 5 29 12 C 34 11 40 16 44 14 C 40 19 34 21 27 20 L 6 20 Z"
-            fill="#FAF7F2"
+            fill="var(--bg-surface)"
             stroke="#D9822B"
             strokeWidth="2.5"
             strokeLinejoin="round"
@@ -82,7 +81,7 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
           x="90"
           y="107"
           textAnchor="middle"
-          fill="#1C1917"
+          fill="var(--ink-primary)"
           fontSize="60"
           fontWeight="700"
           style={{ fontFamily: 'var(--font-zh-sc), "Noto Sans SC", serif' }}
@@ -90,28 +89,28 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
           道
         </text>
 
-        {/* Curved DaoMing wordmark along lower semicircle arc */}
+        {/* Curved DaoSino wordmark along lower semicircle arc */}
         <text
-          fill="#1C1917"
-          fontSize="19.5"
+          fill="var(--ink-primary)"
+          fontSize="20"
           fontWeight="700"
-          letterSpacing="1.2"
+          letterSpacing="1.4"
           style={{ fontFamily: 'var(--font-arabic), system-ui, sans-serif' }}
         >
-          <textPath href="#daoming-lower-arc" startOffset="50%" textAnchor="middle">
-            DaoMing
+          <textPath href="#daosino-lower-arc" startOffset="50%" textAnchor="middle">
+            DaoSino
           </textPath>
         </text>
         <text
           x="90"
           y="178"
           textAnchor="middle"
-          fill="#78716C"
+          fill="var(--ink-muted)"
           fontSize="11.5"
           fontWeight="600"
           style={{ fontFamily: 'var(--font-arabic), system-ui, sans-serif' }}
         >
-          داومينغ · 道明
+          داو سينو · طريق الصينية
         </text>
       </svg>
     );
@@ -127,9 +126,9 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
-      aria-label="شعار داومينغ DaoMing"
+      aria-label="شعار داو سينو DaoSino"
     >
-      <circle cx="32" cy="32" r="30" fill="#FFFFFF" />
+      <circle cx="32" cy="32" r="30" fill="var(--bg-surface)" />
       <path
         d="M 43 13 A 22 22 0 1 0 53 34"
         stroke="#C83E2B"
@@ -146,7 +145,7 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
       <g transform="translate(38, 12) scale(0.45)">
         <path
           d="M 6 20 C 1 20 0 14 5 12 C 4 6 12 3 17 8 C 20 3 30 5 29 12 C 34 11 40 16 44 14 C 40 19 34 21 27 20 L 6 20 Z"
-          fill="#FFFFFF"
+          fill="var(--bg-surface)"
           stroke="#D9822B"
           strokeWidth="3.8"
           strokeLinejoin="round"
@@ -157,7 +156,7 @@ export function BrandLogo({ variant = 'compact', size = 40, className = '' }: Br
         x="31.5"
         y="42.5"
         textAnchor="middle"
-        fill="#1C1917"
+        fill="var(--ink-primary)"
         fontSize="27"
         fontWeight="700"
         style={{ fontFamily: 'var(--font-zh-sc), "Noto Sans SC", serif' }}
