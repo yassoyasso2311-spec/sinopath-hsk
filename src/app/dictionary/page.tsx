@@ -20,13 +20,18 @@ import { ToneLegend, ToneText, getToneColor } from '@/components/ToneText';
 export default function DictionaryPage() {
   const { data, toggleSavedWord } = useLearning();
   const [query, setQuery] = useState('');
+  const [levelFilter, setLevelFilter] = useState<number>(0);
   const [unitFilter, setUnitFilter] = useState<number>(0);
   const [colored, setColored] = useState(true);
   const [selectedId, setSelectedId] = useState<string>(ALL_VOCAB[0].id);
 
+  const hsk1Count = useMemo(() => ALL_VOCAB.filter((w) => w.hskLevel === 1).length, []);
+  const hsk2Count = useMemo(() => ALL_VOCAB.filter((w) => w.hskLevel === 2).length, []);
+
   const filteredWords = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ALL_VOCAB.filter((w) => {
+      if (levelFilter !== 0 && w.hskLevel !== levelFilter) return false;
       if (unitFilter !== 0 && w.unit !== unitFilter) return false;
       if (!q) return true;
       return (
@@ -34,10 +39,11 @@ export default function DictionaryPage() {
         w.pinyin.toLowerCase().includes(q) ||
         w.pinyinPlain.toLowerCase().includes(q) ||
         w.arabic.toLowerCase().includes(q) ||
-        w.english.toLowerCase().includes(q)
+        w.english.toLowerCase().includes(q) ||
+        (w.officialId?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [query, unitFilter]);
+  }, [query, levelFilter, unitFilter]);
 
   const selectedWord =
     filteredWords.find((w) => w.id === selectedId) ?? filteredWords[0] ?? ALL_VOCAB[0];
@@ -48,7 +54,9 @@ export default function DictionaryPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#1D7A63]">مقتبس من Pleco + trainchinese</p>
+          <p className="text-xs font-semibold text-[#1D7A63]">
+            القاموس الرسمي · HSK 1 ({hsk1Count} كلمة) + HSK 2 ({hsk2Count} كلمة أساسية)
+          </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">القاموس الذكي الفوري</h1>
           <p className="text-sm text-[#57534E] mt-1">
             ابحث بالهانزي أو Pinyin (بدون علامات نغمات) أو بالعربية أو الإنجليزية مع تلوين النغمات.
@@ -65,7 +73,7 @@ export default function DictionaryPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="مثال: ماء  أو  nihao  أو  你好  أو  water..."
+            placeholder="مثال: ماء  أو  nihao  أو  你好  أو  L1-0001..."
             className="w-full pr-12 pl-10 py-3 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-sm sm:text-base text-[#1C1917] focus:outline-none focus:border-[#C83E2B]"
           />
           {query && (
@@ -82,18 +90,25 @@ export default function DictionaryPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
-            {[0, 1, 2, 3, 4, 5, 6].map((u) => (
+            {[
+              { id: 0, label: `الكل (${ALL_VOCAB.length})` },
+              { id: 1, label: `HSK 1 (${hsk1Count})` },
+              { id: 2, label: `HSK 2 (${hsk2Count})` },
+            ].map((lvl) => (
               <button
-                key={u}
+                key={lvl.id}
                 type="button"
-                onClick={() => setUnitFilter(u)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                  unitFilter === u
-                    ? 'bg-[#C83E2B] text-white'
-                    : 'bg-[#FAF7F2] text-[#57534E] border border-[#E7E0D5]'
+                onClick={() => {
+                  setLevelFilter(lvl.id);
+                  setUnitFilter(0);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                  levelFilter === lvl.id
+                    ? 'bg-[#1D7A63] text-white'
+                    : 'bg-[#E8F4F0] text-[#1D7A63] border border-[#1D7A63]/20'
                 }`}
               >
-                {u === 0 ? `الكل (${ALL_VOCAB.length})` : `وحدة ${u}`}
+                {lvl.label}
               </button>
             ))}
           </div>
@@ -108,11 +123,27 @@ export default function DictionaryPage() {
             {colored ? 'ألوان النغمات: مفعلة' : 'ألوان النغمات: متوقفة'}
           </button>
         </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((u) => (
+            <button
+              key={u}
+              type="button"
+              onClick={() => setUnitFilter(u)}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                unitFilter === u
+                  ? 'bg-[#C83E2B] text-white'
+                  : 'bg-[#FAF7F2] text-[#57534E] border border-[#E7E0D5]'
+              }`}
+            >
+              {u === 0 ? 'كل الوحدات' : `وحدة ${u}`}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Master / Detail View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Word List */}
         <div className="lg:col-span-5 paper-card p-3 bg-white max-h-[600px] overflow-y-auto space-y-1.5">
           {filteredWords.length === 0 ? (
             <div className="p-8 text-center text-sm text-[#78716C]">
@@ -140,7 +171,7 @@ export default function DictionaryPage() {
                     </div>
                   </div>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F3EDE3] text-[#57534E] shrink-0">
-                    و{w.unit}
+                    L{w.hskLevel}·و{w.unit}
                   </span>
                 </button>
               );
@@ -148,13 +179,21 @@ export default function DictionaryPage() {
           )}
         </div>
 
-        {/* Detail Card */}
         <div className="lg:col-span-7 paper-card p-6 sm:p-7 bg-white space-y-5 h-fit sticky top-20">
           <div className="flex items-start justify-between gap-4 border-b border-[#E7E0D5] pb-5">
             <div>
-              <div className="flex items-center gap-2 text-xs text-[#78716C] mb-2">
-                <span className="px-2 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63] font-bold">HSK {selectedWord.hskLevel}</span>
-                <span className="px-2 py-0.5 rounded bg-[#F3EDE3] text-[#57534E] font-semibold">{selectedWord.pos}</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#78716C] mb-2">
+                <span className="px-2 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63] font-bold">
+                  HSK {selectedWord.hskLevel}
+                </span>
+                {selectedWord.officialId && (
+                  <span dir="ltr" className="px-2 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] font-bold">
+                    {selectedWord.officialId}
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded bg-[#F3EDE3] text-[#57534E] font-semibold">
+                  {selectedWord.pos}
+                </span>
                 <span>الوحدة {selectedWord.unit}</span>
               </div>
               <ToneText text={selectedWord.hanzi} tones={selectedWord.tones} colored={colored} className="text-6xl font-bold" />
@@ -210,7 +249,6 @@ export default function DictionaryPage() {
             </div>
           )}
 
-          {/* Example Sentence */}
           <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#78716C]">مثال تطبيقي</span>
@@ -228,7 +266,6 @@ export default function DictionaryPage() {
             <p className="text-sm text-[#57534E] pt-1">{selectedWord.example.arabic}</p>
           </div>
 
-          {/* Character-by-character Links */}
           <div className="space-y-2">
             <p className="text-xs font-semibold text-[#78716C]">تفكيك الرموز (اضغط للتدرب على الكتابة):</p>
             <div className="flex flex-wrap gap-2">

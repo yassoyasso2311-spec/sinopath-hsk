@@ -6,8 +6,10 @@ import {
   Mic,
   Play,
   RotateCcw,
+  Sparkles,
   Square,
   Turtle,
+  Upload,
   Video,
   Volume2,
 } from 'lucide-react';
@@ -26,6 +28,18 @@ interface SpeakingStudioProps {
   onCompleteStage?: () => void;
 }
 
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
 function normalizeZh(text: string): string {
   return text.replace(/[^\u4e00-\u9fff]/g, '');
 }
@@ -36,7 +50,6 @@ function computeSimilarity(target: string, spoken: string): number {
   if (!a || !b) return 0;
   if (a === b) return 100;
 
-  // Character-overlap + order-aware Levenshtein similarity
   const m = a.length;
   const n = b.length;
   const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
@@ -52,20 +65,62 @@ function computeSimilarity(target: string, spoken: string): number {
   return Math.max(0, Math.round((1 - dist / Math.max(m, n)) * 100));
 }
 
+function getMediaErrorMessageAr(err: unknown): string {
+  const name = (err as { name?: string })?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+    return 'تم رفض إذن الميكروفون أو الكاميرا. على الجوال: افتح إعدادات المتصفح ← أذونات الموقع ← اسمح بالميكروفون، أو افتح الرابط في Chrome / Safari مباشرة (وليس متصفح واتساب/إنستغرام الداخلي).';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'لم يُعثر على ميكروفون أو كاميرا متصلة بجهازك. يمكنك رفع ملف صوت/فيديو مسجل من الهاتف للمقارنة بالأسفل.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'الميكروفون مستخدم حاليًا بواسطة تطبيق آخر (مثل مكالمة أو مسجل صوت). أغلقه ثم أعد المحاولة.';
+  }
+  if (name === 'SecurityError') {
+    return 'التسجيل المباشر يتطلب اتصالًا آمنًا (HTTPS). افتح الموقع عبر الرابط الآمن أو استخدم زر رفع التسجيل من الجهاز.';
+  }
+  return 'تعذّر بدء التسجيل المباشر على هذا المتصفح. جرّب فتح الموقع في Chrome أو Safari، أو استخدم زر «رفع تسجيل من جهازك» بالأسفل.';
+}
+
+function getSpeechErrorMessageAr(code?: string): string {
+  if (code === 'not-allowed' || code === 'service-not-allowed') {
+    return 'تم منع إذن التعرّف الصوتي. اسمح بالميكروفون من إعدادات المتصفح أو انتقل لتبويب «تسجيل صوت / فيديو للمقارنة».';
+  }
+  if (code === 'network') {
+    return 'انقطع الاتصال بخدمة التعرّف الصوتي. تحقق من الإنترنت أو استخدم تبويب «تسجيل ومقارنة» الذي يعمل بدون خدمة تحويل النص.';
+  }
+  if (code === 'no-speech') {
+    return 'لم يُلتقط صوت واضح. قرّب الهاتف قليلًا وانطق الجملة بصوت مسموع ثم أعد المحاولة.';
+  }
+  if (code === 'audio-capture') {
+    return 'تعذّر الوصول إلى الميكروفون. تأكد أن الميكروفون غير مشغول بتطبيق آخر.';
+  }
+  return 'توقّف التقييم الآلي مؤقتًا. يمكنك إعادة المحاولة أو التبديل لتبويب التسجيل الصوتي للمقارنة المباشرة.';
+}
+
 export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingStudioProps) {
   const { data, recordSpeakingScore } = useLearning();
 
+  // Decoupled into 2 completely independent modes to prevent Android/iOS mic contention
+  const [studioMode, setStudioMode] = useState<'record' | 'recognize'>('record');
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [mode, setMode] = useState<'audio' | 'video'>('audio');
+
+  // Mode 1: MediaRecorder state
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaKind, setMediaKind] = useState<'audio' | 'video'>('audio');
+
+  // Mode 2: SpeechRecognition (zh-CN) state
+  const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [autoScore, setAutoScore] = useState<number | null>(null);
+
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [savedScoreMsg, setSavedScoreMsg] = useState<string | null>(null);
 
-  // Self-evaluation rubric sliders (always available as comparison fallback)
+  // Self-evaluation rubric sliders
   const [clarity, setClarity] = useState(80);
   const [tones, setTones] = useState(75);
   const [fluency, setFluency] = useState(80);
@@ -74,25 +129,18 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
-  const recognitionRef = useRef<{ stop?: () => void } | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const timerRef = useRef<number | null>(null);
   const mediaUrlRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const activePhrase = phrases[phraseIdx % Math.max(1, phrases.length)];
   const savedForLesson = data.speakingScores.filter((s) => s.lessonId === lessonId);
 
-  const stopAllStreams = useCallback(() => {
+  const stopRecorderAndStream = useCallback(() => {
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
-    }
-    if (recognitionRef.current?.stop) {
-      try {
-        recognitionRef.current.stop();
-      } catch {
-        // ignore
-      }
-      recognitionRef.current = null;
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -103,18 +151,50 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
     }
   }, []);
 
+  const stopRecognition = useCallback(() => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
+      recognitionRef.current = null;
+    }
+  }, []);
+
+  const stopAll = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // ignore
+      }
+    }
+    stopRecorderAndStream();
+    stopRecognition();
+  }, [stopRecorderAndStream, stopRecognition]);
+
+  // Attach live stream to <video> AFTER React mounts the preview element
+  useEffect(() => {
+    if (studioMode === 'record' && mode === 'video' && recording && previewVideoRef.current && streamRef.current) {
+      previewVideoRef.current.srcObject = streamRef.current;
+      previewVideoRef.current.play().catch(() => {});
+    }
+  }, [recording, mode, studioMode]);
+
   useEffect(() => {
     return () => {
-      stopAllStreams();
+      stopAll();
       if (mediaUrlRef.current) {
         URL.revokeObjectURL(mediaUrlRef.current);
       }
     };
-  }, [stopAllStreams]);
+  }, [stopAll]);
 
-  const clearRecording = () => {
-    stopAllStreams();
+  const resetFeedbackAndMedia = () => {
+    stopAll();
     setRecording(false);
+    setListening(false);
     setRecordSeconds(0);
     setTranscript('');
     setAutoScore(null);
@@ -128,43 +208,61 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
   };
 
   const handleSwitchPhrase = (nextIdx: number) => {
-    clearRecording();
+    resetFeedbackAndMedia();
     setPhraseIdx(nextIdx);
   };
 
+  const handleSwitchStudioMode = (nextMode: 'record' | 'recognize') => {
+    stopAll();
+    setRecording(false);
+    setListening(false);
+    setStatusNotice(null);
+    setSavedScoreMsg(null);
+    setStudioMode(nextMode);
+  };
+
+  // TAB 1: MediaRecorder ONLY (never runs SpeechRecognition concurrently)
   const handleStartRecording = async () => {
-    clearRecording();
+    resetFeedbackAndMedia();
 
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setStatusNotice(
-        'متصفحك الحالي لا يدعم التسجيل المباشر هنا. استمع للمتحدث الأصلي ثم استخدم التقييم الذاتي بالأسفل.'
+        'متصفحك الحالي لا يدعم التسجيل المباشر هنا. يمكنك استخدام زر «رفع تسجيل صوت أو فيديو من جهازك» بالأسفل للمقارنة مع المتحدث الأصلي.'
       );
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: mode === 'video' ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false,
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+        video:
+          mode === 'video'
+            ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+            : false,
       });
       streamRef.current = stream;
 
-      if (mode === 'video' && previewVideoRef.current) {
-        previewVideoRef.current.srcObject = stream;
-        previewVideoRef.current.play().catch(() => {});
-      }
-
       if (typeof MediaRecorder === 'undefined') {
-        setStatusNotice('تم فتح الميكروفون، لكن حفظ الملف الصوتي غير مدعوم في هذا المتصفح.');
-        stopAllStreams();
+        setStatusNotice(
+          'تم فتح الميكروفون، لكن حفظ الملف غير مدعوم في هذا المتصفح. جرّب رفع تسجيل من مسجل الهاتف بالأسفل.'
+        );
+        stopRecorderAndStream();
         return;
       }
 
       const preferredTypes =
         mode === 'video'
-          ? ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
-          : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
-      const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
+          ? ['video/webm;codecs=vp8,opus', 'video/mp4', 'video/webm']
+          : ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+
+      const mimeType =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) ?? ''
+          : '';
+
       const recorder = mimeType
         ? new MediaRecorder(stream, { mimeType })
         : new MediaRecorder(stream);
@@ -174,87 +272,31 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
         if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, {
-          type: mimeType || (mode === 'video' ? 'video/webm' : 'audio/webm'),
-        });
-        const nextUrl = URL.createObjectURL(blob);
-        mediaUrlRef.current = nextUrl;
-        setMediaUrl(nextUrl);
-        stopAllStreams();
+        const finalType =
+          mimeType || (mode === 'video' ? 'video/mp4' : 'audio/mp4');
+        const blob = new Blob(chunksRef.current, { type: finalType });
+        if (blob.size > 0) {
+          const nextUrl = URL.createObjectURL(blob);
+          mediaUrlRef.current = nextUrl;
+          setMediaKind(mode);
+          setMediaUrl(nextUrl);
+        } else {
+          setStatusNotice('لم تُحفظ بيانات صوتية. تأكد من التحدث لبضع ثوانٍ قبل الضغط على إيقاف، أو استخدم رفع الملف.');
+        }
+        stopRecorderAndStream();
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      // 250ms timeslice ensures iOS Safari & mobile Chrome emit audio chunks reliably
+      recorder.start(250);
       setRecording(true);
       setRecordSeconds(0);
       timerRef.current = window.setInterval(() => {
         setRecordSeconds((s) => s + 1);
       }, 1000);
-
-      // Simultaneous zh-CN SpeechRecognition for automated pronunciation scoring
-      const SpeechRec =
-        (window as unknown as {
-          SpeechRecognition?: new () => {
-            lang: string;
-            interimResults: boolean;
-            maxAlternatives: number;
-            onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-            onerror: (() => void) | null;
-            start: () => void;
-            stop: () => void;
-          };
-          webkitSpeechRecognition?: new () => {
-            lang: string;
-            interimResults: boolean;
-            maxAlternatives: number;
-            onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-            onerror: (() => void) | null;
-            start: () => void;
-            stop: () => void;
-          };
-        }).SpeechRecognition ||
-        (window as unknown as {
-          webkitSpeechRecognition?: new () => {
-            lang: string;
-            interimResults: boolean;
-            maxAlternatives: number;
-            onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-            onerror: (() => void) | null;
-            start: () => void;
-            stop: () => void;
-          };
-        }).webkitSpeechRecognition;
-
-      if (SpeechRec) {
-        try {
-          const rec = new SpeechRec();
-          rec.lang = 'zh-CN';
-          rec.interimResults = true;
-          rec.maxAlternatives = 1;
-          rec.onresult = (event) => {
-            let combined = '';
-            for (let i = 0; i < event.results.length; i += 1) {
-              combined += event.results[i][0].transcript;
-            }
-            setTranscript(combined);
-            setAutoScore(computeSimilarity(activePhrase.hanzi, combined));
-          };
-          rec.onerror = () => {};
-          rec.start();
-          recognitionRef.current = rec;
-        } catch {
-          // SpeechRecognition optional fallback
-        }
-      } else {
-        setStatusNotice(
-          'تم التسجيل! قارن صوتك بالمقطع الأصلي ثم استخدم التقييم الذاتي بالأسفل (التعرّف الصوتي التلقائي متاح في Chrome/Edge).'
-        );
-      }
-    } catch {
-      stopAllStreams();
-      setStatusNotice(
-        'لم يتم منح إذن الميكروفون/الكاميرا أو لا يوجد جهاز متصل. يمكنك الاستماع للنطق الأصلي وتقييم نفسك يدوياً بالأسفل.'
-      );
+    } catch (err) {
+      stopRecorderAndStream();
+      setStatusNotice(getMediaErrorMessageAr(err));
     }
   };
 
@@ -262,20 +304,91 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     } else {
-      stopAllStreams();
+      stopRecorderAndStream();
     }
     setRecording(false);
   };
 
+  const handleUploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (mediaUrlRef.current) {
+      URL.revokeObjectURL(mediaUrlRef.current);
+    }
+    const url = URL.createObjectURL(file);
+    mediaUrlRef.current = url;
+    setMediaKind(file.type.startsWith('video/') ? 'video' : 'audio');
+    setMediaUrl(url);
+    setStatusNotice(null);
+    e.target.value = '';
+  };
+
+  // TAB 2: SpeechRecognition ONLY (never runs MediaRecorder concurrently)
+  const handleStartRecognition = () => {
+    stopAll();
+    setStatusNotice(null);
+    setTranscript('');
+    setAutoScore(null);
+    setSavedScoreMsg(null);
+
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setStatusNotice(
+        'ميزة تحويل الصوت الصيني إلى نص تلقائيًا غير مدعومة في هذا المتصفح (تعمل بشكل أفضل في Chrome و Edge). يمكنك استخدام تبويب «تسجيل ومقارنة — صوت / فيديو» لتسجيل نطقك ومقارنته بالأصلي.'
+      );
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'zh-CN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (event) => {
+        let combined = '';
+        for (let i = 0; i < event.results.length; i += 1) {
+          combined += event.results[i][0].transcript;
+        }
+        setTranscript(combined);
+        setAutoScore(computeSimilarity(activePhrase.hanzi, combined));
+      };
+      rec.onerror = (ev) => {
+        setListening(false);
+        setStatusNotice(getSpeechErrorMessageAr(ev?.error));
+      };
+      rec.onend = () => {
+        setListening(false);
+        recognitionRef.current = null;
+      };
+      recognitionRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch (err) {
+      setListening(false);
+      setStatusNotice(getMediaErrorMessageAr(err));
+    }
+  };
+
+  const handleStopRecognition = () => {
+    stopRecognition();
+    setListening(false);
+  };
+
   const selfAvgScore = Math.round((clarity + tones + fluency) / 3);
-  const finalScoreToSave = autoScore !== null ? autoScore : selfAvgScore;
+  const finalScoreToSave = studioMode === 'recognize' && autoScore !== null ? autoScore : selfAvgScore;
 
   const handleSaveScore = () => {
     recordSpeakingScore({
       lessonId,
       sentenceText: activePhrase.hanzi,
       score: finalScoreToSave,
-      mode,
+      mode: mediaKind,
       transcript: transcript || 'تقييم ذاتي بالمقارنة الصوتية',
     });
     setSavedScoreMsg(`تم حفظ تقييمك (${finalScoreToSave}%) وإضافة نقاط الخبرة!`);
@@ -283,8 +396,8 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
   };
 
   const targetScoreLabel = (score: number) => {
-    if (score >= 85) return 'نطق ممتاز قريب جداً من الأصلي!';
-    if (score >= 65) return 'جيد جداً — راجع النغمات وحاول مرة أخرى.';
+    if (score >= 85) return 'نطق ممتاز قريب جدًا من المتحدث الأصلي!';
+    if (score >= 65) return 'جيد جدًا — راجع النغمات وحاول مرة أخرى.';
     return 'بداية طيبة — استمع بالوضع البطيء وكرر بصوت أوضح.';
   };
 
@@ -324,7 +437,7 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
             <span className="text-xs font-bold text-[#1D7A63]">
               الجملة المطلوب نطقها ({phraseIdx + 1} من {phrases.length})
             </span>
-            <p dir="ltr" className="font-zh text-3xl sm:text-4xl font-bold text-[#1C1917] text-right">
+            <p dir="ltr" className="font-zh text-2xl sm:text-4xl font-bold text-[#1C1917] text-right">
               {activePhrase.hanzi}
             </p>
             <p dir="ltr" className="text-sm font-semibold text-[#C83E2B] text-right">
@@ -354,130 +467,219 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
         </div>
       </div>
 
-      {/* Mode Switcher: Audio vs Video Recording */}
-      <div className="p-5 rounded-2xl bg-white border border-[#E7E0D5] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
-            <button
-              type="button"
-              disabled={recording}
-              onClick={() => {
-                clearRecording();
-                setMode('audio');
-              }}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                mode === 'audio' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
-              }`}
-            >
-              <Mic className="h-4 w-4" />
-              <span>تسجيل صوتي</span>
-            </button>
-            <button
-              type="button"
-              disabled={recording}
-              onClick={() => {
-                clearRecording();
-                setMode('video');
-              }}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                mode === 'video' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
-              }`}
-            >
-              <Video className="h-4 w-4" />
-              <span>تسجيل فيديو</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!recording ? (
-              <button
-                type="button"
-                onClick={handleStartRecording}
-                className="px-5 py-2.5 rounded-xl bg-[#1D7A63] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#166250] cursor-pointer"
-              >
-                {mode === 'video' ? <Video className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                <span>ابدأ التسجيل</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStopRecording}
-                className="px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-bold inline-flex items-center gap-2 animate-pulse cursor-pointer"
-              >
-                <Square className="h-4 w-4 fill-current" />
-                <span>إيقاف ({recordSeconds}ث)</span>
-              </button>
-            )}
-
-            {mediaUrl && (
-              <button
-                type="button"
-                onClick={clearRecording}
-                className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] hover:text-[#C83E2B] cursor-pointer"
-                title="إعادة التسجيل"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
-            )}
-          </div>
+      {/* Decoupled Mode Tabs — Fixes Android/iOS Mic Contention */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E7E0D5] space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
+          <button
+            type="button"
+            onClick={() => handleSwitchStudioMode('record')}
+            className={`px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              studioMode === 'record' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
+            }`}
+          >
+            <Mic className="h-4 w-4 text-[#C83E2B]" />
+            <span>تسجيل ومقارنة (صوت / فيديو)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchStudioMode('recognize')}
+            className={`px-3 py-2.5 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              studioMode === 'recognize' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
+            }`}
+          >
+            <Sparkles className="h-4 w-4 text-[#1D7A63]" />
+            <span>التقييم الآلي المباشر للنطق</span>
+          </button>
         </div>
 
-        {/* Live Video Mirror Preview */}
-        {mode === 'video' && recording && (
-          <div className="rounded-2xl overflow-hidden bg-[#1C1917] max-w-sm mx-auto aspect-video">
-            <video ref={previewVideoRef} muted playsInline className="w-full h-full object-cover scale-x-[-1]" />
+        {/* MODE 1: Audio / Video Recorder (Standalone) */}
+        {studioMode === 'record' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex p-1 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5]">
+                <button
+                  type="button"
+                  disabled={recording}
+                  onClick={() => {
+                    resetFeedbackAndMedia();
+                    setMode('audio');
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                    mode === 'audio' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
+                  }`}
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  <span>تسجيل صوتي</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={recording}
+                  onClick={() => {
+                    resetFeedbackAndMedia();
+                    setMode('video');
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                    mode === 'video' ? 'bg-white text-[#1C1917] shadow-sm' : 'text-[#57534E]'
+                  }`}
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  <span>تسجيل فيديو</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!recording ? (
+                  <button
+                    type="button"
+                    onClick={handleStartRecording}
+                    className="px-4 py-2.5 rounded-xl bg-[#1D7A63] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 hover:bg-[#166250] cursor-pointer"
+                  >
+                    {mode === 'video' ? <Video className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    <span>ابدأ التسجيل</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStopRecording}
+                    className="px-4 py-2.5 rounded-xl bg-[#C83E2B] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 animate-pulse cursor-pointer"
+                  >
+                    <Square className="h-4 w-4 fill-current" />
+                    <span>إيقاف ({recordSeconds}ث)</span>
+                  </button>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*,video/*"
+                  onChange={handleUploadFile}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] text-xs font-bold inline-flex items-center gap-1.5 hover:border-[#C83E2B] cursor-pointer"
+                  title="بديل عملي للجوال في حال منع المتصفح الميكروفون"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>رفع تسجيل من جهازك</span>
+                </button>
+
+                {mediaUrl && (
+                  <button
+                    type="button"
+                    onClick={resetFeedbackAndMedia}
+                    className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] hover:text-[#C83E2B] cursor-pointer"
+                    title="مسح وإعادة"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#78716C]">
+              تم فصل التسجيل الصوتي/الفيديو عن التعرّف الآلي ليعمل بسلاسة تامة على هواتف Android و iPhone بدون تعارض في الميكروفون.
+            </p>
+
+            {/* Live Video Mirror Preview (bound in useEffect after mount) */}
+            {mode === 'video' && recording && (
+              <div className="rounded-2xl overflow-hidden bg-[#1C1917] max-w-sm mx-auto aspect-video">
+                <video
+                  ref={previewVideoRef}
+                  muted
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-cover scale-x-[-1]"
+                />
+              </div>
+            )}
+
+            {/* Side-by-Side Comparison Playback */}
+            {mediaUrl && (
+              <div className="p-4 rounded-2xl bg-[#E8F4F0]/60 border border-[#1D7A63]/20 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1D7A63]">مقارنة تسجيلك بالمقطع الأصلي</span>
+                  <button
+                    type="button"
+                    onClick={() => speakChinese(activePhrase.hanzi)}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-[#1D7A63]/30 text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>شغّل المقطع الأصلي للمقارنة</span>
+                  </button>
+                </div>
+                {mediaKind === 'video' ? (
+                  <video src={mediaUrl} controls playsInline className="w-full max-w-sm mx-auto rounded-xl bg-black" />
+                ) : (
+                  <audio src={mediaUrl} controls className="w-full" />
+                )}
+              </div>
+            )}
           </div>
         )}
 
-        {/* Side-by-Side Comparison Playback */}
-        {mediaUrl && (
-          <div className="p-4 rounded-2xl bg-[#E8F4F0]/60 border border-[#1D7A63]/20 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#1D7A63]">مقارنة تسجيلك بالمقطع الأصلي</span>
-              <button
-                type="button"
-                onClick={() => speakChinese(activePhrase.hanzi)}
-                className="px-3 py-1.5 rounded-lg bg-white border border-[#1D7A63]/30 text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Play className="h-3.5 w-3.5" />
-                <span>شغّل المقطع الأصلي للمقارنة</span>
-              </button>
+        {/* MODE 2: Automated Speech Recognition ONLY (zh-CN) */}
+        {studioMode === 'recognize' && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5 max-w-md">
+                <p className="text-xs font-bold text-[#1C1917]">التعرّف الصوتي باللغة الصينية (zh-CN)</p>
+                <p className="text-[11px] text-[#78716C] leading-relaxed">
+                  اضغط «ابدأ التحدث» ثم انطق الجملة بوضوح ليقيس المتصفح نسبة التطابق مع النطق الصيني تلقائيًا. (يفضّل متصفح Chrome أو Edge).
+                </p>
+              </div>
+              {!listening ? (
+                <button
+                  type="button"
+                  onClick={handleStartRecognition}
+                  className="px-5 py-2.5 rounded-xl bg-[#1D7A63] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#166250] cursor-pointer"
+                >
+                  <Mic className="h-4 w-4" />
+                  <span>ابدأ التحدث للتقييم</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleStopRecognition}
+                  className="px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-bold inline-flex items-center gap-2 animate-pulse cursor-pointer"
+                >
+                  <Square className="h-4 w-4 fill-current" />
+                  <span>جارٍ الاستماع... إيقاف</span>
+                </button>
+              )}
             </div>
-            {mode === 'video' ? (
-              <video src={mediaUrl} controls playsInline className="w-full max-w-sm mx-auto rounded-xl bg-black" />
-            ) : (
-              <audio src={mediaUrl} controls className="w-full" />
+
+            {autoScore !== null && (
+              <div className="p-4 rounded-2xl bg-[#E8F4F0]/55 border border-[#1D7A63]/25 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold text-[#78716C]">التقييم الآلي لنطقك (Speech Recognition)</p>
+                  <p className="text-sm text-[#1C1917] mt-1">
+                    ما سمعه المتصفح: <strong className="font-zh text-[#1D4ED8]">{transcript}</strong>
+                  </p>
+                  <p className="text-xs text-[#1D7A63] font-semibold mt-0.5">{targetScoreLabel(autoScore)}</p>
+                </div>
+                <div className="text-3xl font-bold" style={{ color: autoScore >= 75 ? '#1D7A63' : '#D9822B' }}>
+                  {autoScore}%
+                </div>
+              </div>
             )}
           </div>
         )}
 
         {statusNotice && (
-          <p className="text-xs text-[#B45309] bg-[#FBF2E6] border border-[#D9822B]/25 px-3.5 py-2.5 rounded-xl leading-relaxed">
+          <p className="text-xs text-[#B45309] bg-[#FBF2E6] border border-[#D9822B]/30 px-3.5 py-2.5 rounded-xl leading-relaxed">
             {statusNotice}
           </p>
         )}
 
-        {/* Automated Speech Recognition Score */}
-        {autoScore !== null && (
-          <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold text-[#78716C]">التقييم الآلي لنطقك (Speech Recognition)</p>
-              <p className="text-sm text-[#1C1917] mt-1">
-                ما سمعه المتصفح: <strong className="font-zh text-[#1D4ED8]">{transcript}</strong>
-              </p>
-              <p className="text-xs text-[#1D7A63] font-semibold mt-0.5">{targetScoreLabel(autoScore)}</p>
-            </div>
-            <div className="text-3xl font-bold" style={{ color: autoScore >= 75 ? '#1D7A63' : '#D9822B' }}>
-              {autoScore}%
-            </div>
-          </div>
-        )}
-
-        {/* Self-Evaluation Rubric (always available for tone/video review) */}
+        {/* Self-Evaluation Rubric */}
         <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#1C1917]">
-              {autoScore !== null ? 'تعديل/تقييم إضافي بالمقارنة المباشرة:' : 'تقييم نطقك بعد المقارنة بالمقطع الأصلي:'}
+              {studioMode === 'recognize' && autoScore !== null
+                ? 'نتيجة التقييم الآلي جاهزة للحفظ:'
+                : 'تقييم نطقك بعد المقارنة بالمقطع الأصلي:'}
             </span>
             <span className="text-sm font-bold text-[#C83E2B]">{finalScoreToSave}%</span>
           </div>
@@ -522,7 +724,7 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
         </div>
       </div>
 
-      {/* Recent Speaking History for this lesson */}
+      {/* Recent Speaking History */}
       {savedForLesson.length > 0 && (
         <div className="p-4 rounded-2xl bg-white border border-[#E7E0D5] space-y-2">
           <p className="text-xs font-bold text-[#78716C]">سجل محاولات التحدث لهذا الدرس ({savedForLesson.length})</p>

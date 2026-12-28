@@ -10,8 +10,10 @@ import {
   PenTool,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import {
   CHARACTER_BY_CHAR,
@@ -33,6 +35,8 @@ function CharactersStudioInner() {
 
   const [tab, setTab] = useState<'stroke' | 'visual' | 'arcade'>('stroke');
   const [unitFilter, setUnitFilter] = useState<number>(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [writingOnly, setWritingOnly] = useState(false);
   const [selectedChar, setSelectedChar] = useState<string>(
     initialCharParam ? initialCharParam : '水'
   );
@@ -44,14 +48,24 @@ function CharactersStudioInner() {
   const [gameLives, setGameLives] = useState(3);
   const [gameCombo, setGameCombo] = useState(0);
   const [fallingIdx, setFallingIdx] = useState(0);
-  const [dropProgress, setDropProgress] = useState(0); // 0..100
+  const [dropProgress, setDropProgress] = useState(0);
   const [arcadeOptions, setArcadeOptions] = useState<typeof HSK1_CHARACTERS>([]);
   const [gameOver, setGameOver] = useState(false);
 
   const filteredChars = useMemo(() => {
-    if (unitFilter === 0) return HSK1_CHARACTERS;
-    return HSK1_CHARACTERS.filter((c) => c.unit === unitFilter);
-  }, [unitFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return HSK1_CHARACTERS.filter((c) => {
+      if (unitFilter !== 0 && c.unit !== unitFilter) return false;
+      if (writingOnly && !c.writingRequired) return false;
+      if (!q) return true;
+      return (
+        c.char.includes(q) ||
+        c.pinyin.toLowerCase().includes(q) ||
+        c.arabic.toLowerCase().includes(q) ||
+        c.radical.includes(q)
+      );
+    });
+  }, [unitFilter, searchQuery, writingOnly]);
 
   const activeMeta = CHARACTER_BY_CHAR[selectedChar] ?? {
     char: selectedChar,
@@ -65,6 +79,7 @@ function CharactersStudioInner() {
     mnemonicAr: 'تدرّب على رسم هذا الرمز باتباع اتجاه الحركات من الأعلى للأسفل ومن اليسار لليمين.',
     compoundIds: [],
     unit: 1,
+    writingRequired: false,
   };
 
   const setupRound = (nextIdx: number) => {
@@ -142,17 +157,22 @@ function CharactersStudioInner() {
     }
   };
 
+  const writingTotal = useMemo(
+    () => HSK1_CHARACTERS.filter((c) => c.writingRequired).length,
+    []
+  );
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-[#1D7A63]">
-            مقتبس من Chineasy + Skritter + zzHanzi + Writer + ترتيب الحركات الصينية
+            جميع رموز HSK 1 الرسمية ({HSK1_CHARACTERS.length} رمزًا · معيار GF0025-2021)
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">استوديو الرموز والكتابة</h1>
           <p className="text-sm text-[#57534E] mt-1">
-            شاهد ترتيب الحركات، ارسم بيدك مع تصحيح فوري، واكتشف قصص الرموز المصوّرة وجذورها.
+            شاهد ترتيب الحركات، ارسم بيدك مع تصحيح فوري، وابحث في كامل رموز المستوى الأول.
           </p>
         </div>
 
@@ -190,29 +210,33 @@ function CharactersStudioInner() {
         </div>
       </div>
 
-      {/* Tab 1: Skritter + Stroke Order + zzHanzi Radical Breakdown */}
+      {/* Tab 1: Stroke Order Canvas + Complete 300-Char Selector */}
       {tab === 'stroke' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Interactive Stroke Canvas Card */}
           <div className="lg:col-span-7 paper-card p-6 bg-white space-y-5">
             <div className="flex items-start justify-between gap-4 border-b border-[#E7E0D5] pb-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span
-                    className="font-zh text-5xl font-bold leading-none"
-                    style={{ color: getToneColor(activeMeta.tone) }}
-                  >
-                    {activeMeta.char}
-                  </span>
-                  <div>
+              <div className="flex items-center gap-3">
+                <span
+                  className="font-zh text-5xl font-bold leading-none"
+                  style={{ color: getToneColor(activeMeta.tone) }}
+                >
+                  {activeMeta.char}
+                </span>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
                     <p dir="ltr" className="text-lg font-bold text-right" style={{ color: getToneColor(activeMeta.tone) }}>
                       {activeMeta.pinyin || 'هانزي'}
                     </p>
-                    <p className="text-base font-bold text-[#1C1917]">{activeMeta.arabic}</p>
-                    <p className="text-xs text-[#78716C]">
-                      {activeMeta.radicalNameAr} ({activeMeta.radical}) · {activeMeta.strokes || '—'} حركات
-                    </p>
+                    {activeMeta.writingRequired && (
+                      <span className="px-2 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63] text-[10px] font-bold">
+                        مطلوب للكتابة في الاختبار
+                      </span>
+                    )}
                   </div>
+                  <p className="text-base font-bold text-[#1C1917]">{activeMeta.arabic}</p>
+                  <p className="text-xs text-[#78716C]">
+                    {activeMeta.radicalNameAr} ({activeMeta.radical}) · {activeMeta.strokes || '—'} حركات
+                  </p>
                 </div>
               </div>
               <button
@@ -233,7 +257,6 @@ function CharactersStudioInner() {
               />
             </div>
 
-            {/* zzHanzi Component Decomposition Tree */}
             <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-3">
               <h2 className="text-sm font-bold text-[#1C1917]">تفكيك الرمز إلى مكوناته (zzHanzi)</h2>
               <div className="flex flex-wrap items-center gap-2">
@@ -252,7 +275,6 @@ function CharactersStudioInner() {
               <p className="text-sm text-[#1C1917]/90 leading-relaxed">{activeMeta.mnemonicAr}</p>
             </div>
 
-            {/* Collapsible 7 Golden Stroke Rules */}
             <div className="rounded-2xl border border-[#E7E0D5] overflow-hidden">
               <button
                 type="button"
@@ -278,33 +300,65 @@ function CharactersStudioInner() {
             </div>
           </div>
 
-          {/* Character Selector Panel */}
-          <div className="lg:col-span-5 paper-card p-5 bg-white space-y-4 h-fit">
+          <div className="lg:col-span-5 paper-card p-5 bg-white space-y-3.5 h-fit">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-[#1C1917]">مكتبة الرموز ({filteredChars.length})</h2>
               <span className="text-xs text-[#1D7A63] font-semibold" suppressHydrationWarning>
-                متقَن: {hydrated ? Object.keys(data.characterMastery).length : 0}
+                متقَن: {hydrated ? Object.keys(data.characterMastery).length : 0} / {HSK1_CHARACTERS.length}
               </span>
             </div>
 
+            <div className="relative">
+              <Search className="h-4 w-4 text-[#78716C] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ابحث بالرمز أو Pinyin أو المعنى العربي..."
+                className="w-full pr-9 pl-8 py-2 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-xs focus:outline-none focus:border-[#C83E2B]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#78716C] cursor-pointer"
+                  aria-label="مسح البحث"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
             <div className="flex flex-wrap gap-1.5">
-              {[0, 1, 2, 3, 4, 5, 6].map((u) => (
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((u) => (
                 <button
                   key={u}
                   type="button"
                   onClick={() => setUnitFilter(u)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
                     unitFilter === u
                       ? 'bg-[#1C1917] text-white'
                       : 'bg-[#FAF7F2] text-[#57534E] border border-[#E7E0D5]'
                   }`}
                 >
-                  {u === 0 ? 'الكل' : `وحدة ${u}`}
+                  {u === 0 ? 'الكل' : `و${u}`}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-5 gap-2 max-h-[520px] overflow-y-auto pl-1">
+            <button
+              type="button"
+              onClick={() => setWritingOnly((v) => !v)}
+              className={`w-full py-1.5 px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                writingOnly
+                  ? 'bg-[#1D7A63] text-white border-[#1D7A63]'
+                  : 'bg-[#FAF7F2] text-[#1D7A63] border-[#1D7A63]/30 hover:bg-[#E8F4F0]'
+              }`}
+            >
+              {writingOnly ? `✓ عرض المطلوب للكتابة فقط (${writingTotal})` : `تصفية: المطلوب للكتابة في الاختبار (${writingTotal})`}
+            </button>
+
+            <div className="grid grid-cols-5 gap-2 max-h-[500px] overflow-y-auto pl-1">
               {filteredChars.map((item) => {
                 const active = selectedChar === item.char;
                 const mastered = hydrated && Boolean(data.characterMastery[item.char]);
@@ -313,7 +367,7 @@ function CharactersStudioInner() {
                     key={item.char}
                     type="button"
                     onClick={() => setSelectedChar(item.char)}
-                    className={`relative p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`relative p-2 rounded-xl border text-center transition-all cursor-pointer ${
                       active
                         ? 'bg-[#FBECE9] border-[#C83E2B] ring-2 ring-[#C83E2B]/15'
                         : mastered
@@ -323,6 +377,9 @@ function CharactersStudioInner() {
                   >
                     {mastered && (
                       <CheckCircle2 className="h-3 w-3 text-[#1D7A63] absolute top-1 left-1" />
+                    )}
+                    {!mastered && item.writingRequired && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#1D7A63] absolute top-1.5 left-1.5" />
                     )}
                     <span className="font-zh text-2xl font-bold block text-[#1C1917]">{item.char}</span>
                     <span className="text-[10px] text-[#78716C] block truncate">{item.arabic.split('/')[0]}</span>
@@ -334,10 +391,9 @@ function CharactersStudioInner() {
         </div>
       )}
 
-      {/* Tab 2: Chineasy Visual Pictographs Gallery */}
+      {/* Tab 2: Chineasy Visual Pictographs */}
       {tab === 'visual' && (
         <div className="space-y-6">
-          {/* Compound Equations */}
           <div className="paper-card p-5 sm:p-6 bg-white space-y-4">
             <h2 className="text-lg font-bold text-[#1C1917]">معادلات تركيب الرموز الذكية (Chineasy)</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -369,7 +425,6 @@ function CharactersStudioInner() {
             </div>
           </div>
 
-          {/* 24 Pictographs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {PICTOGRAPH_CHARACTERS.map((item) => (
               <div key={item.char} className="paper-card paper-card-hover p-5 bg-white flex flex-col gap-3">
@@ -416,7 +471,7 @@ function CharactersStudioInner() {
         </div>
       )}
 
-      {/* Tab 3: Writer Falling-Character Arcade */}
+      {/* Tab 3: Writer Arcade */}
       {tab === 'arcade' && (
         <div className="max-w-2xl mx-auto paper-card p-6 bg-white space-y-5">
           <div className="flex items-center justify-between">
@@ -460,7 +515,6 @@ function CharactersStudioInner() {
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Arena */}
               <div className="relative h-64 rounded-2xl bg-[#FAF7F2] border-2 border-[#E7E0D5] overflow-hidden">
                 <div
                   className="absolute left-1/2 -translate-x-1/2 transition-all duration-150 ease-linear"
@@ -474,7 +528,6 @@ function CharactersStudioInner() {
                 <div className="absolute bottom-0 inset-x-0 h-1.5 bg-[#C83E2B]/25" />
               </div>
 
-              {/* Quick Answer Buttons */}
               <div className="grid grid-cols-2 gap-3">
                 {arcadeOptions.map((opt) => (
                   <button

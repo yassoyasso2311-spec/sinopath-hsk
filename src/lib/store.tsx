@@ -15,11 +15,11 @@ import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { rateSrsCard, type SrsRating } from '@/lib/srs';
 
-const STORAGE_KEY = 'sinopath_hsk_store_v2';
+const STORAGE_KEY = 'daoming_hsk_store_v3';
 
 const DEFAULT_STORE: LearningStoreData = {
   profile: {
-    displayName: 'متعلم سينو',
+    displayName: 'متعلم داومينغ',
     nativeLang: 'ar',
     currentHskLevel: 1,
     dailyGoalXp: 50,
@@ -49,6 +49,9 @@ const DEFAULT_STORE: LearningStoreData = {
   studySessions: [],
   dailyNotes: [],
   speakingScores: [],
+  completedChapters: [],
+  manualObjectives: {},
+  grammarDrillsDone: {},
 };
 
 function getTodayDateString(): string {
@@ -99,6 +102,9 @@ interface LearningContextValue {
   updateDailyNote: (id: string, patch: Partial<Pick<DailyNoteState, 'title' | 'content' | 'mood'>>) => void;
   deleteDailyNote: (id: string) => void;
   recordSpeakingScore: (input: SpeakingScoreInput) => void;
+  toggleChapterComplete: (chapterId: string) => void;
+  toggleManualObjective: (objectiveKey: string) => void;
+  recordGrammarDrills: (lessonId: string, passedCount: number) => void;
   updateProfileName: (name: string) => void;
   updateDailyGoal: (goalXp: number) => void;
   updateHourTargets: (hsk1Hours: number, courseHours: number) => void;
@@ -317,6 +323,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw =
           window.localStorage.getItem(STORAGE_KEY) ??
+          window.localStorage.getItem('daomeng_hsk_store_v3') ??
+          window.localStorage.getItem('sino_hsk_store_v3') ??
+          window.localStorage.getItem('sinopath_hsk_store_v2') ??
           window.localStorage.getItem('sinopath_hsk_store_v1');
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<LearningStoreData>;
@@ -335,6 +344,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
             studySessions: parsed.studySessions ?? [],
             dailyNotes: parsed.dailyNotes ?? [],
             speakingScores: parsed.speakingScores ?? [],
+            completedChapters: parsed.completedChapters ?? [],
+            manualObjectives: parsed.manualObjectives ?? {},
+            grammarDrillsDone: parsed.grammarDrillsDone ?? {},
           });
         }
       } catch {
@@ -958,6 +970,57 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
     [persistLocal, user]
   );
 
+  const toggleChapterComplete = useCallback(
+    (chapterId: string) => {
+      setData((prev) => {
+        const exists = prev.completedChapters.includes(chapterId);
+        const completedChapters = exists
+          ? prev.completedChapters.filter((id) => id !== chapterId)
+          : [...prev.completedChapters, chapterId];
+        const next = { ...prev, completedChapters };
+        persistLocal(next);
+        return next;
+      });
+    },
+    [persistLocal]
+  );
+
+  const toggleManualObjective = useCallback(
+    (objectiveKey: string) => {
+      setData((prev) => {
+        const current = Boolean(prev.manualObjectives[objectiveKey]);
+        const next = {
+          ...prev,
+          manualObjectives: {
+            ...prev.manualObjectives,
+            [objectiveKey]: !current,
+          },
+        };
+        persistLocal(next);
+        return next;
+      });
+    },
+    [persistLocal]
+  );
+
+  const recordGrammarDrills = useCallback(
+    (lessonId: string, passedCount: number) => {
+      setData((prev) => {
+        const best = Math.max(prev.grammarDrillsDone[lessonId] ?? 0, passedCount);
+        const next = {
+          ...prev,
+          grammarDrillsDone: {
+            ...prev.grammarDrillsDone,
+            [lessonId]: best,
+          },
+        };
+        persistLocal(next);
+        return next;
+      });
+    },
+    [persistLocal]
+  );
+
   const resetLocalProgress = useCallback(() => {
     setData(DEFAULT_STORE);
     persistLocal(DEFAULT_STORE);
@@ -991,6 +1054,9 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         updateDailyNote,
         deleteDailyNote,
         recordSpeakingScore,
+        toggleChapterComplete,
+        toggleManualObjective,
+        recordGrammarDrills,
         updateProfileName,
         updateDailyGoal,
         updateHourTargets,

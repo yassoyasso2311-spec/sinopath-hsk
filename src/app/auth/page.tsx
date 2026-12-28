@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useLearning } from '@/lib/store';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export default function AuthPage() {
   const {
@@ -72,12 +73,15 @@ export default function AuthPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
-      <div>
-        <p className="text-xs font-semibold text-[#1D7A63]">Supabase Auth + PostgreSQL RLS</p>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">الحساب والمزامنة السحابية</h1>
-        <p className="text-sm text-[#57534E] mt-1">
-          يُحفظ تقدمك تلقائياً على جهازك في وضع الضيف، ويُزامن سحابياً عبر Supabase فور ربط البيئة.
-        </p>
+      <div className="paper-card p-6 bg-white flex flex-col sm:flex-row items-center gap-5">
+        <BrandLogo variant="badge" size={136} className="shrink-0" />
+        <div className="text-center sm:text-right space-y-1.5">
+          <p className="text-xs font-semibold text-[#1D7A63]">منصة داومينغ (DaoMing · 道明) · Supabase Auth + PostgreSQL RLS</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917]">الحساب والمزامنة السحابية</h1>
+          <p className="text-sm text-[#57534E] leading-relaxed">
+            يُحفظ تقدمك تلقائياً على جهازك في وضع الضيف، ويُزامن سحابياً عبر Supabase فور تسجيل الدخول.
+          </p>
+        </div>
       </div>
 
       {/* Sync Status Banner */}
@@ -125,7 +129,7 @@ export default function AuthPage() {
             <input
               id="profile-name"
               type="text"
-              value={hydrated ? data.profile.displayName : 'متعلم سينو'}
+              value={hydrated ? data.profile.displayName : 'متعلم داومينغ'}
               onChange={(e) => updateProfileName(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-sm focus:outline-none focus:border-[#C83E2B]"
             />

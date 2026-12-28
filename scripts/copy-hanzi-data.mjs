@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const projectRoot = process.cwd();
 const dataDir = path.join(projectRoot, 'src', 'data');
+const syllabusDir = path.join(projectRoot, 'public', 'hsk-syllabus');
 const sourceDir = path.join(projectRoot, 'node_modules', 'hanzi-writer-data');
 const targetDir = path.join(projectRoot, 'public', 'hanzi-data');
 
@@ -13,15 +14,20 @@ if (!fs.existsSync(sourceDir)) {
 
 fs.mkdirSync(targetDir, { recursive: true });
 
-// Core HSK 1 characters to ensure baseline coverage
-const extraChars =
-  '一二三四五六七八九十百零年月日时分点半星期今天明昨早晚上下左右中东西南北大小多少高低冷热新旧好坏忙快乐爱喜欢吃喝看听读说写做去来回坐走跑开关注叫是有的不在没很太真都也就还也这那哪谁什么怎么几多少个本只块杯碗家口人男女子爸妈哥姐弟妹朋友老同学老师医生猫狗鱼肉米饭面包茶水咖啡果苹果牛奶菜书笔车门路山火木林森风雪雨天云电手足目耳口心身头脸';
-
 const charSet = new Set();
-for (const ch of extraChars) {
-  if (/[\u4e00-\u9fff]/.test(ch)) charSet.add(ch);
+
+// Include ALL official HSK 1 (300) and HSK 2 (300) characters from public/hsk-syllabus
+for (const fname of ['level-1.json', 'level-2.json']) {
+  const fpath = path.join(syllabusDir, fname);
+  if (fs.existsSync(fpath)) {
+    const payload = JSON.parse(fs.readFileSync(fpath, 'utf8'));
+    for (const c of payload.chars ?? []) {
+      if (c.char && /[\u4e00-\u9fff]/.test(c.char)) charSet.add(c.char);
+    }
+  }
 }
 
+// Also include every Hanzi appearing anywhere in src/data/*.ts|tsx
 if (fs.existsSync(dataDir)) {
   for (const file of fs.readdirSync(dataDir)) {
     if (!file.endsWith('.ts') && !file.endsWith('.tsx')) continue;

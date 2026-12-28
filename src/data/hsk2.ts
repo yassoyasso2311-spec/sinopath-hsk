@@ -1,4 +1,5 @@
 import type { Lesson, UnitMeta, VocabWord } from '@/types/learning';
+import { HSK2_EXTRA_LESSONS, HSK2_EXTRA_UNITS, HSK2_EXTRA_VOCAB } from './hsk2-extra';
 
 export const HSK2_VOCAB: VocabWord[] = [
   // Unit 1: السفر والصحة والاتجاهات
@@ -157,6 +158,7 @@ export const HSK2_VOCAB: VocabWord[] = [
     arabic: 'يساعد / مساعدة', english: 'to help', pos: 'فعل', unit: 2, hskLevel: 2,
     example: { hanzi: '谢谢你帮助我！', pinyin: 'Xièxie nǐ bāngzhù wǒ!', arabic: 'شكراً لمساعدتك لي!' },
   },
+  ...HSK2_EXTRA_VOCAB,
 ];
 
 export const HSK2_UNITS: UnitMeta[] = [
@@ -178,6 +180,7 @@ export const HSK2_UNITS: UnitMeta[] = [
     iconName: 'Sparkles',
     grammarTag: 'المقارنة بـ 比 · الروابط المنطقية',
   },
+  ...HSK2_EXTRA_UNITS,
 ];
 
 export const HSK2_LESSONS: Lesson[] = [
@@ -474,6 +477,7 @@ export const HSK2_LESSONS: Lesson[] = [
       },
     ],
   },
+  ...HSK2_EXTRA_LESSONS,
 ];
 
 export const HSK_EXTENDED_ROADMAP = [

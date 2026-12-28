@@ -14,6 +14,8 @@ export interface SentenceExample {
 
 export interface VocabWord {
   id: string;
+  officialId?: string;
+  officialForm?: string;
   hanzi: string;
   pinyin: string;
   pinyinPlain: string;
@@ -46,6 +48,8 @@ export interface CharacterEntry {
   pictographKey?: string;
   compoundIds: string[];
   unit: number;
+  writingRequired?: boolean;
+  examples?: string;
 }
 
 export interface GrammarNote {
@@ -53,6 +57,108 @@ export interface GrammarNote {
   pattern: string;
   explanationAr: string;
   examples: SentenceExample[];
+  officialNos?: number[];
+  mistakeWrong?: string;
+  mistakeRight?: string;
+  mistakeNoteAr?: string;
+}
+
+export interface GrammarVideoSlide {
+  titleAr: string;
+  formula?: string;
+  explanationAr: string;
+  exampleZh?: string;
+  examplePinyin?: string;
+  exampleAr?: string;
+}
+
+export interface GrammarVideoConfig {
+  youtubeId: string;
+  titleAr: string;
+  channelAr: string;
+  durationAr: string;
+  noteAr?: string;
+  slides: GrammarVideoSlide[];
+}
+
+export type GrammarDrillKind =
+  | 'multiple_choice'
+  | 'spot_error'
+  | 'fill_blank'
+  | 'transform'
+  | 'order_build';
+
+export interface GrammarDrill {
+  id: string;
+  kind: GrammarDrillKind;
+  promptAr: string;
+  wrongSentenceZh?: string;
+  contextZh?: string;
+  options?: { id: string; label: string; sub?: string }[];
+  correctOptionId?: string;
+  tiles?: string[];
+  correctOrder?: string[];
+  explanationAr: string;
+}
+
+export interface LessonDialogueLine {
+  speakerZh: string;
+  speakerAr: string;
+  role: 'a' | 'b';
+  hanzi: string;
+  pinyin: string;
+  arabic: string;
+}
+
+export interface LessonDialogue {
+  titleAr: string;
+  titleZh: string;
+  settingAr: string;
+  culturalTipAr: string;
+  lines: LessonDialogueLine[];
+}
+
+export interface OfficialGrammarPoint {
+  officialNo: number;
+  level: number;
+  groupAr: string;
+  categoryAr: string;
+  titleAr: string;
+  titleZh: string;
+  pattern: string;
+  explanationAr: string;
+  mistakeWrong: string;
+  mistakeRight: string;
+  mistakeNoteAr: string;
+  examples: SentenceExample[];
+  lessonId: string;
+}
+
+export interface StorybookLine {
+  speakerAr?: string;
+  hanzi: string;
+  pinyin: string;
+  arabic: string;
+}
+
+export interface StorybookQuestion {
+  id: string;
+  promptAr: string;
+  options: { id: string; label: string }[];
+  correctOptionId: string;
+  explanationAr: string;
+}
+
+export interface StorybookChapter {
+  id: string;
+  level: number;
+  number: number;
+  titleAr: string;
+  titleZh: string;
+  summaryAr: string;
+  newFocusAr: string;
+  lines: StorybookLine[];
+  questions: StorybookQuestion[];
 }
 
 export type ExerciseType =
@@ -60,14 +166,17 @@ export type ExerciseType =
   | 'meaning_match'
   | 'sentence_builder'
   | 'tone_pick'
-  | 'stroke_check';
+  | 'stroke_check'
+  | 'grammar_choice'
+  | 'reading_choice';
 
 export type LessonStageKey =
   | 'words'
   | 'sentences'
-  | 'speaking'
-  | 'writing'
   | 'grammar'
+  | 'writing'
+  | 'speaking'
+  | 'dialogue'
   | 'exam';
 
 export interface LessonExercise {
@@ -75,6 +184,7 @@ export interface LessonExercise {
   type: ExerciseType;
   promptAr: string;
   audioText?: string;
+  passageZh?: string;
   pinyinHint?: string;
   options?: { id: string; label: string; sub?: string }[];
   correctOptionId?: string;
@@ -99,6 +209,9 @@ export interface Lesson {
   dayNumber?: number;
   estimatedMinutes?: number;
   hskLevel?: number;
+  grammarVideo?: GrammarVideoConfig;
+  grammarDrills?: GrammarDrill[];
+  dialogue?: LessonDialogue;
 }
 
 export interface UnitMeta {
@@ -119,6 +232,26 @@ export interface HskRoadmapLevel {
   charsCount: number;
   syllablesCount: number;
   unlocked: boolean;
+}
+
+export interface HskOfficialLevelSummary {
+  key: string;
+  band: string;
+  stage: 'elementary' | 'intermediate' | 'advanced';
+  stageAr: string;
+  titleAr: string;
+  cefr: string;
+  newWords: number;
+  cumWords: number;
+  newChars: number;
+  cumChars: number;
+  newGrammar: number;
+  cumGrammar: number;
+  syllables: number;
+  targetHours: number;
+  ctiCumWords: number;
+  ctiCumChars: number;
+  ctiCumGrammar: number;
 }
 
 export interface ClickableToken {
@@ -288,4 +421,7 @@ export interface LearningStoreData {
   studySessions: StudySessionState[];
   dailyNotes: DailyNoteState[];
   speakingScores: SpeakingScoreState[];
+  completedChapters: string[];
+  manualObjectives: Record<string, boolean>;
+  grammarDrillsDone: Record<string, number>;
 }

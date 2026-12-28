@@ -8,6 +8,7 @@ import {
   BookOpen,
   ClipboardCheck,
   Cloud,
+  Compass,
   Flame,
   GraduationCap,
   Layers,
@@ -21,20 +22,25 @@ import {
 } from 'lucide-react';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
+import { BrandLogo } from '@/components/BrandLogo';
 
-const PRIMARY_PARTS = [
-  { href: '/', label: '١. التهيئة والتركيز', shortLabel: 'التهيئة', icon: Target },
-  { href: '/hsk1', label: '٢. المستوى الأول HSK 1', shortLabel: 'HSK 1', icon: Map },
-  { href: '/hsk2', label: '٣. المستوى الثاني HSK 2+', shortLabel: 'HSK 2', icon: GraduationCap },
+const UTILITY_SECTIONS = [
+  { href: '/', label: 'التهيئة والتركيز', shortLabel: 'التركيز', icon: Target },
+  { href: '/roadmap', label: 'الخريطة العامة (HSK 1–9)', shortLabel: 'الخريطة', icon: Compass },
+];
+
+const NUMBERED_LEVELS = [
+  { href: '/hsk1', label: '١. المستوى الأول HSK 1', shortLabel: 'HSK 1', icon: Map },
+  { href: '/hsk2', label: '٢. المستوى الثاني HSK 2', shortLabel: 'HSK 2', icon: GraduationCap },
 ];
 
 const SUPPORT_TOOLS = [
   { href: '/pinyin', label: 'مختبر البينيين', shortLabel: 'البينيين', icon: AudioLines },
-  { href: '/characters', label: 'الرموز والكتابة', shortLabel: 'الكتابة', icon: PenTool },
+  { href: '/characters', label: 'الرموز والكتابة (300)', shortLabel: 'الكتابة', icon: PenTool },
   { href: '/immersion', label: 'الانغماس والمحادثة', shortLabel: 'المحادثة', icon: Sparkles },
   { href: '/flashcards', label: 'البطاقات الذكية', shortLabel: 'البطاقات', icon: Layers },
-  { href: '/exam', label: 'اختبار HSK 1', shortLabel: 'الاختبار', icon: ClipboardCheck },
-  { href: '/dictionary', label: 'القاموس الفوري', shortLabel: 'القاموس', icon: BookOpen },
+  { href: '/exam', label: 'اختبار HSK 1 الشامل', shortLabel: 'الاختبار', icon: ClipboardCheck },
+  { href: '/dictionary', label: 'القاموس الفوري (500+)', shortLabel: 'القاموس', icon: BookOpen },
 ];
 
 function checkIsActive(pathname: string, href: string) {
@@ -47,11 +53,35 @@ function checkIsActive(pathname: string, href: string) {
 function DesktopSidebarNav() {
   const pathname = usePathname() ?? '/';
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="space-y-1.5">
-        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-2">الأقسام الرئيسية</p>
-        <nav className="space-y-1.5" aria-label="الأقسام الرئيسية">
-          {PRIMARY_PARTS.map((item) => {
+        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-1.5">التهيئة والمسار العام</p>
+        <nav className="space-y-1" aria-label="التهيئة والمسار العام">
+          {UTILITY_SECTIONS.map((item) => {
+            const Icon = item.icon;
+            const active = checkIsActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  active
+                    ? 'bg-[#1C1917] text-white shadow-sm'
+                    : 'text-[#1C1917] hover:bg-[#F3EDE3]'
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="space-y-1.5 pt-4 border-t border-[#E7E0D5]">
+        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-1.5">المستويات المرقّمة (HSK 3.0)</p>
+        <nav className="space-y-1" aria-label="المستويات المرقّمة">
+          {NUMBERED_LEVELS.map((item) => {
             const Icon = item.icon;
             const active = checkIsActive(pathname, item.href);
             return (
@@ -69,11 +99,22 @@ function DesktopSidebarNav() {
               </Link>
             );
           })}
+          <Link
+            href="/levels/3"
+            className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              pathname.startsWith('/levels/')
+                ? 'bg-[#1D4ED8] text-white shadow-sm'
+                : 'text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917]'
+            }`}
+          >
+            <Compass className="h-4 w-4 shrink-0" />
+            <span>٣–٩. مستويات HSK 3–9 الرسمية</span>
+          </Link>
         </nav>
       </div>
 
       <div className="space-y-1.5 pt-4 border-t border-[#E7E0D5]">
-        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-2">أدوات التدريب المساندة</p>
+        <p className="px-3 text-[11px] font-bold text-[#78716C] mb-1.5">أدوات التدريب المساندة</p>
         <nav className="space-y-1" aria-label="أدوات التدريب">
           {SUPPORT_TOOLS.map((item) => {
             const Icon = item.icon;
@@ -102,7 +143,7 @@ function DesktopSidebarNav() {
 function DesktopSidebarFallback() {
   return (
     <div className="space-y-1.5">
-      {PRIMARY_PARTS.map((item) => {
+      {[...UTILITY_SECTIONS, ...NUMBERED_LEVELS].map((item) => {
         const Icon = item.icon;
         return (
           <Link
@@ -122,11 +163,11 @@ function DesktopSidebarFallback() {
 function MobileBottomNav() {
   const pathname = usePathname() ?? '/';
   const items = [
-    PRIMARY_PARTS[0],
-    PRIMARY_PARTS[1],
-    PRIMARY_PARTS[2],
-    SUPPORT_TOOLS[1], // الكتابة
-    SUPPORT_TOOLS[5], // القاموس
+    UTILITY_SECTIONS[0],
+    UTILITY_SECTIONS[1],
+    NUMBERED_LEVELS[0],
+    NUMBERED_LEVELS[1],
+    SUPPORT_TOOLS[5],
   ];
   return (
     <div className="flex items-center justify-around">
@@ -176,19 +217,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 h-16 bg-[#FAF7F2]/92 backdrop-blur-md border-b border-[#E7E0D5]">
         <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
-          {/* Brand Seal */}
+          {/* DaoMing Brand Mark #13 */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="h-9 w-9 rounded-xl bg-[#C83E2B] text-white flex items-center justify-center font-zh text-xl font-bold seal-shadow transition-transform group-hover:scale-105">
-              汉
-            </div>
+            <BrandLogo variant="compact" size={40} className="transition-transform group-hover:scale-105" />
             <div className="leading-tight">
               <div className="text-base font-bold text-[#1C1917] flex items-center gap-1.5">
-                <span>سينو</span>
+                <span dir="ltr" className="tracking-tight">DaoMing</span>
                 <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#E8F4F0] text-[#1D7A63]">
                   HSK 3.0
                 </span>
               </div>
-              <p className="text-[11px] text-[#78716C] hidden sm:block">تعلّم بتركيز وإتقان</p>
+              <p className="text-[11px] text-[#78716C] hidden sm:block">داومينغ · طريق الوضوح والنور للصينية</p>
             </div>
           </Link>
 
@@ -268,7 +307,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
               <p className="text-[11px] text-[#78716C] mt-2 leading-relaxed">
-                أنجز يوماً واحداً من HSK 1 مع جلسة بومودورو مركزة.
+                أنجز يوماً واحداً من HSK 1 (500 كلمة · 300 رمز) مع جلسة تركيز.
               </p>
             </div>
           </div>

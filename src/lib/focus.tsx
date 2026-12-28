@@ -155,7 +155,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
         Notification.permission === 'granted'
       ) {
         try {
-          new Notification('تنبيه تركيز — سينو', {
+          new Notification('تنبيه تركيز — داومينغ DaoMing', {
             body: 'خرجت من جلسة مذاكرة الصينية! ارجع الآن لإكمال وقت التركيز.',
           });
         } catch {

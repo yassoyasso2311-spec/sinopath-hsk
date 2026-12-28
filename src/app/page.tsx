@@ -589,18 +589,19 @@ export default function FocusHubPage() {
 
           {/* Master HSK 1 Progress Map */}
           <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#1C1917]">خريطة ما تحقق وما تبقّى من HSK 1</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#1C1917]">خريطة ما تحقق من HSK 1 الرسمي (GF0025-2021)</h3>
               <span className="text-xs font-bold text-[#C83E2B]" suppressHydrationWarning>
                 {Math.round((completedDays / HSK1_DAILY_LESSONS.length) * 100)}%
               </span>
             </div>
 
             {[
-              { label: 'الأيام / الدروس', val: completedDays, max: HSK1_DAILY_LESSONS.length, color: '#C83E2B' },
-              { label: 'الكلمات المتقنة', val: learnedWordsCount, max: HSK1_VOCAB.length, color: '#1D7A63' },
-              { label: 'الرموز المكتوبة', val: charsMastered, max: HSK1_CHARACTERS.length, color: '#1D4ED8' },
-              { label: 'محاولات التحدث والتقييم', val: speakingCount, max: 18, color: '#D9822B' },
+              { label: 'الأيام / الدروس اليومية', val: completedDays, max: HSK1_DAILY_LESSONS.length, color: '#C83E2B' },
+              { label: 'الكلمات الرسمية (HSK 1)', val: learnedWordsCount, max: HSK1_VOCAB.length, color: '#1D7A63' },
+              { label: 'الرموز الرسمية (HSK 1)', val: charsMastered, max: HSK1_CHARACTERS.length, color: '#1D4ED8' },
+              { label: 'تمارين القواعد المتقنة (48 قاعدة)', val: hydrated ? Object.keys(data.grammarDrillsDone).length : 0, max: HSK1_DAILY_LESSONS.length, color: '#7E22CE' },
+              { label: 'محاولات التحدث والتقييم', val: speakingCount, max: HSK1_DAILY_LESSONS.length, color: '#D9822B' },
             ].map((bar) => (
               <div key={bar.label} className="space-y-1">
                 <div className="flex items-center justify-between text-xs font-semibold">
@@ -622,14 +623,23 @@ export default function FocusHubPage() {
             ))}
           </div>
 
-          <Link
-            href={`/learn/${nextLesson.id}`}
-            className="mt-auto w-full py-3.5 px-5 rounded-xl bg-[#C83E2B] text-white font-bold text-sm hover:bg-[#A63020] transition-colors seal-shadow flex items-center justify-center gap-2"
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>ابدأ اليوم {nextLesson.dayNumber}: {nextLesson.titleAr} (HSK 1)</span>
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
+          <div className="mt-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Link
+              href={`/learn/${nextLesson.id}`}
+              className="w-full py-3 px-4 rounded-xl bg-[#C83E2B] text-white font-bold text-xs sm:text-sm hover:bg-[#A63020] transition-colors seal-shadow flex items-center justify-center gap-1.5"
+            >
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span className="truncate">اليوم {nextLesson.dayNumber}: {nextLesson.titleAr}</span>
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+            </Link>
+            <Link
+              href="/roadmap"
+              className="w-full py-3 px-4 rounded-xl bg-[#1C1917] text-white font-bold text-xs sm:text-sm hover:bg-[#292524] transition-colors flex items-center justify-center gap-1.5"
+            >
+              <span>الخريطة العامة (HSK 1–9)</span>
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+            </Link>
+          </div>
         </section>
       </div>
 

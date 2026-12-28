@@ -83,7 +83,7 @@ export function PlecoPopupProvider({ children }: { children: React.ReactNode }) 
 
             <div className="flex items-center gap-2 text-xs font-medium text-[#78716C] mb-3">
               <span className="inline-block h-2 w-2 rounded-full bg-[#C83E2B]" />
-              <span>قاموس سينو الفوري · Pleco</span>
+              <span>قاموس داومينغ DaoMing الفوري · Pleco</span>
               {target.word && (
                 <span className="px-2 py-0.5 rounded-md bg-[#F3EDE3] text-[#57534E]">
                   HSK {target.word.hskLevel} · {target.word.pos}

@@ -63,7 +63,25 @@ export const HSK1_UNITS: UnitMeta[] = [
     descriptionAr: 'تحدث عن دراسة الصينية، مهاراتك بـ 会 و 能، ووصف الطقس والمشاعر.',
     color: '#7E22CE',
     iconName: 'Sun',
-    grammarTag: 'وصف الصفات بـ 很 والمهارة بـ 会',
+    grammarTag: 'الدراسة والمدرسة · 了',
+  },
+  {
+    id: 7,
+    titleAr: 'الحياة اليومية والعمل والصحة والطقس',
+    titleZh: '日常生活与天气',
+    descriptionAr: 'الروتين اليومي، الهاتف والإنترنت، زيارة الطبيب، وحالة الطقس والمضارع المستمر.',
+    color: '#B45309',
+    iconName: 'Clock',
+    grammarTag: '正在…呢 · 常/再 · غير المسندة',
+  },
+  {
+    id: 8,
+    titleAr: 'الأفعال المساعدة والمشاعر والمقارنات',
+    titleZh: '表达、感受与比较',
+    descriptionAr: 'الاستطاعة والرغبة، المقارنة بـ 比، التعجب، والأفعال المتزامنة لإتقان HSK 1 بالكامل.',
+    color: '#0F766E',
+    iconName: 'Handshake',
+    grammarTag: '会/能 · 比 · 一边…一边…',
   },
 ];
 
@@ -76,7 +94,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'أول تحية صينية',
     titleZh: '你好！',
     subtitleAr: 'تعلم مرحباً، حضرتك، أنا، أنت، وكيف ترد بلطف.',
-    wordIds: ['w-ni', 'w-nin', 'w-hao', 'w-nihao', 'w-wo'],
+    wordIds: ['w-ni', 'w-nin', 'w-hao', 'w-wo', 'w-ta-m', 'w-ta-f', 'w-men', 'w-nimen', 'w-tamen', 'w-xiexie', 'w-bukeqi', 'w-duibuqi', 'w-meiguanxi', 'w-zaijian', 'w-qing', 'w-qingwen', 'w-jiao', 'w-mingzi', 'w-shi', 'w-bu'],
     xpReward: 25,
     grammarNote: {
       titleAr: 'سر النغمتين الثالثتين في 你好',
@@ -158,7 +176,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'التأدب والضمائر',
     titleZh: '谢谢与我们',
     subtitleAr: 'شكراً، عفواً، لا بأس، والضمائر الجمعية مع 们.',
-    wordIds: ['w-ta-m', 'w-ta-f', 'w-men', 'w-nimen', 'w-xiexie', 'w-bukeqi', 'w-duibuqi', 'w-meiguanxi', 'w-zaijian'],
+    wordIds: ['w-hen', 'w-ma', 'w-ne', 'w-shenme', 'w-shui', 'w-na-q', 'w-ren', 'w-zhongguo', 'w-renshi', 'w-off-l1-0092', 'w-off-l1-0128', 'w-off-l1-0129', 'w-off-l1-0145', 'w-off-l1-0173', 'w-off-l1-0174', 'w-off-l1-0179', 'w-off-l1-0234', 'w-off-l1-0235', 'w-off-l1-0241', 'w-off-l1-0253'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'جمع الضمائر بإضافة 们 (men)',
@@ -229,7 +247,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'ما اسمك؟ ومن أين أنت؟',
     titleZh: '你叫什么名字？',
     subtitleAr: 'تعلم تقديم نفسك، السؤال بـ 吗 و 什么، واستخدام 是.',
-    wordIds: ['w-qingwen', 'w-jiao', 'w-mingzi', 'w-shi', 'w-bu', 'w-ma', 'w-ne', 'w-shenme', 'w-shui', 'w-na-q', 'w-zhongguo', 'w-renshi'],
+    wordIds: ['w-off-l1-0254', 'w-off-l1-0258', 'w-off-l1-0298', 'w-off-l1-0300', 'w-off-l1-0357', 'w-off-l1-0369', 'w-off-l1-0398', 'w-off-l1-0403', 'w-off-l1-0468', 'w-yi', 'w-er', 'w-liang', 'w-san', 'w-si', 'w-wu', 'w-liu', 'w-qi', 'w-ba', 'w-jiu', 'w-shi-num'],
     xpReward: 35,
     grammarNote: {
       titleAr: 'السؤال السحري بـ 吗 وترتيب سؤال 什么',
@@ -297,7 +315,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'الأرقام من 0 إلى 100',
     titleZh: '数字一到百',
     subtitleAr: 'منطق الأرقام الصينية السهل والفرق بين 二 و 两.',
-    wordIds: ['w-yi', 'w-er', 'w-liang', 'w-san', 'w-si', 'w-wu', 'w-liu', 'w-qi', 'w-ba', 'w-jiu', 'w-shi-num', 'w-ling', 'w-bai'],
+    wordIds: ['w-ling', 'w-bai', 'w-ji-q', 'w-duoshao', 'w-xianzai', 'w-dian', 'w-fen', 'w-ban', 'w-jintian', 'w-mingtian', 'w-zuotian', 'w-nian', 'w-yue', 'w-ri', 'w-xingqi', 'w-zaoshang', 'w-zhongwu', 'w-xiawu', 'w-wanshang', 'w-off-l1-0007'],
     xpReward: 25,
     grammarNote: {
       titleAr: 'متى نستخدم 二 ومتى نستخدم 两؟',
@@ -353,7 +371,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'كم الساعة الآن؟',
     titleZh: '现在几点？',
     subtitleAr: 'قراءة الساعات والدقائق والنصف باستخدام 点 و 分 و 半.',
-    wordIds: ['w-ji-q', 'w-duoshao', 'w-xianzai', 'w-dian', 'w-fen', 'w-ban', 'w-zaoshang', 'w-zhongwu', 'w-xiawu', 'w-wanshang'],
+    wordIds: ['w-off-l1-0011', 'w-off-l1-0012', 'w-off-l1-0037', 'w-off-l1-0053', 'w-off-l1-0075', 'w-off-l1-0143', 'w-off-l1-0149', 'w-off-l1-0180', 'w-off-l1-0226', 'w-off-l1-0247', 'w-off-l1-0293', 'w-off-l1-0303', 'w-off-l1-0309', 'w-off-l1-0319', 'w-off-l1-0322', 'w-off-l1-0331', 'w-off-l1-0333', 'w-off-l1-0334', 'w-off-l1-0359', 'w-off-l1-0372'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'صياغة الوقت بدقة',
@@ -411,7 +429,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'التاريخ وأيام الأسبوع',
     titleZh: '今天星期几？',
     subtitleAr: 'اليوم وغداً وأمس، والشهور والأيام بسهولة تامة.',
-    wordIds: ['w-jintian', 'w-mingtian', 'w-zuotian', 'w-nian', 'w-yue', 'w-ri', 'w-xingqi'],
+    wordIds: ['w-off-l1-0393', 'w-off-l1-0405', 'w-off-l1-0412', 'w-off-l1-0414', 'w-off-l1-0415', 'w-off-l1-0431', 'w-off-l1-0432', 'w-off-l1-0444', 'w-off-l1-0457', 'w-off-l1-0472', 'w-off-l1-0473', 'w-jia', 'w-baba', 'w-mama', 'w-gege', 'w-jiejie', 'w-didi', 'w-meimei', 'w-erzi', 'w-nver'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'أسماء أيام الأسبوع والشهور بالأرقام فقط!',
@@ -464,7 +482,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'أفراد العائلة والبيت',
     titleZh: '我的家',
     subtitleAr: 'قدّم عائلتك مستخدماً أداة العد الخاصة بالأسرة 口.',
-    wordIds: ['w-jia', 'w-baba', 'w-mama', 'w-gege', 'w-jiejie', 'w-didi', 'w-meimei', 'w-erzi', 'w-nver', 'w-kou'],
+    wordIds: ['w-haizi', 'w-pengyou', 'w-laoshi', 'w-xuesheng', 'w-tongxue', 'w-yisheng', 'w-nan', 'w-nv', 'w-sui', 'w-de', 'w-you', 'w-meiyou', 'w-ge', 'w-kou', 'w-ai', 'w-xihuan', 'w-dou', 'w-ye', 'w-zhe', 'w-off-l1-0006'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'أداة العد 口 لأفراد الأسرة',
@@ -515,7 +533,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'المهن والأصدقاء',
     titleZh: '老师与朋友',
     subtitleAr: 'المعلم، الطالب، الزميل، الطبيب، وصيغة الملكية بـ 的.',
-    wordIds: ['w-pengyou', 'w-laoshi', 'w-xuesheng', 'w-tongxue', 'w-yisheng', 'w-nan', 'w-nv', 'w-de', 'w-zhe'],
+    wordIds: ['w-off-l1-0027', 'w-off-l1-0051', 'w-off-l1-0123', 'w-off-l1-0170', 'w-off-l1-0171', 'w-off-l1-0207', 'w-off-l1-0208', 'w-off-l1-0260', 'w-off-l1-0262', 'w-off-l1-0263', 'w-off-l1-0264', 'w-off-l1-0278', 'w-off-l1-0279', 'w-off-l1-0280', 'w-off-l1-0402', 'w-off-l1-0404', 'w-off-l1-0424', 'w-off-l1-0428', 'w-chi', 'w-he'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'الاستخدام السهل لأداة الملكية 的',
@@ -563,7 +581,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'الحيوانات الأليفة والميول',
     titleZh: '喜欢与有',
     subtitleAr: 'نفي الملكية بـ 没有 واستخدام 都 و 也 و 只.',
-    wordIds: ['w-mao', 'w-gou', 'w-you', 'w-meiyou', 'w-ge', 'w-ai', 'w-xihuan', 'w-dou', 'w-ye', 'w-sui', 'w-haizi'],
+    wordIds: ['w-shui-water', 'w-cha', 'w-niunai', 'w-mifan', 'w-mianbao', 'w-shuiguo', 'w-cai', 'w-rou', 'w-jidan', 'w-bei', 'w-haochi', 'w-fandian', 'w-zaofan', 'w-wufan', 'w-wanfan', 'w-yao', 'w-xiang', 'w-gei', 'w-e', 'w-ke-thirsty'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'قاعدة مهمة: نفي 有 هو 没有 دائماً!',
@@ -608,7 +626,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'المشروبات الصينية والمقهى',
     titleZh: '喝茶与咖啡',
     subtitleAr: 'الماء، الشاي، القهوة، والحليب مع أداة العد 杯.',
-    wordIds: ['w-he', 'w-shui-water', 'w-cha', 'w-kafei', 'w-niunai', 'w-bei', 'w-haohe'],
+    wordIds: ['w-off-l1-0015', 'w-off-l1-0016', 'w-off-l1-0018', 'w-off-l1-0047', 'w-off-l1-0099', 'w-off-l1-0231', 'w-off-l1-0244', 'w-off-l1-0259', 'w-off-l1-0295', 'w-off-l1-0437', 'w-off-l1-0439', 'w-off-l1-0450', 'w-zai', 'w-nar', 'w-zheli', 'w-nali', 'w-xuexiao', 'w-daxue', 'w-yiyuan', 'w-shangdian'],
     xpReward: 25,
     grammarNote: {
       titleAr: 'الفرق بين 好吃 و 好喝',
@@ -651,7 +669,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'الوجبات والأكلات الأساسية',
     titleZh: '吃米饭与面条',
     subtitleAr: 'الأرز، النودلز، الخبز، التفاح، الفواكه، وأداة العد 碗.',
-    wordIds: ['w-chi', 'w-mifan', 'w-miantiao', 'w-mianbao', 'w-pingguo', 'w-shuiguo', 'w-cai', 'w-rou', 'w-yu', 'w-jidan', 'w-wan', 'w-haochi'],
+    wordIds: ['w-jichang', 'w-feiji', 'w-huoche', 'w-che', 'w-mai', 'w-qian', 'w-kuai', 'w-gui', 'w-dongxi', 'w-shu', 'w-ben', 'w-shouji', 'w-diannao', 'w-qu', 'w-lai', 'w-hui', 'w-zuo-sit', 'w-men-door', 'w-shang', 'w-xia'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'أدوات العد للمائدة الصينية',
@@ -694,7 +712,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'الطلب في المطعم',
     titleZh: '在饭店点菜',
     subtitleAr: 'استخدم 想 و 要 و 请给我 لتطلب الطعام بلباقة تامة.',
-    wordIds: ['w-fandian', 'w-zaofan', 'w-wufan', 'w-wanfan', 'w-yao', 'w-xiang', 'w-gei', 'w-caidan', 'w-e', 'w-ke-thirsty', 'w-zuofan'],
+    wordIds: ['w-off-l1-0019', 'w-off-l1-0020', 'w-off-l1-0021', 'w-off-l1-0043', 'w-off-l1-0044', 'w-off-l1-0045', 'w-off-l1-0048', 'w-off-l1-0049', 'w-off-l1-0050', 'w-off-l1-0054', 'w-off-l1-0057', 'w-off-l1-0064', 'w-off-l1-0069', 'w-off-l1-0070', 'w-off-l1-0071', 'w-off-l1-0072', 'w-off-l1-0073', 'w-off-l1-0083', 'w-off-l1-0084', 'w-off-l1-0085'],
     xpReward: 35,
     grammarNote: {
       titleAr: 'الفرق اللطيف بين 想 و 要',
@@ -740,7 +758,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'أين المكان؟',
     titleZh: '学校与商店',
     subtitleAr: 'المدرسة، الجامعة، المستشفى، المتجر، وأين/هنا/هناك.',
-    wordIds: ['w-zai', 'w-nar', 'w-zheli', 'w-nali', 'w-xuexiao', 'w-daxue', 'w-yiyuan', 'w-shangdian', 'w-jichang', 'w-shang', 'w-xia'],
+    wordIds: ['w-off-l1-0101', 'w-off-l1-0102', 'w-off-l1-0106', 'w-off-l1-0130', 'w-off-l1-0147', 'w-off-l1-0148', 'w-off-l1-0156', 'w-off-l1-0157', 'w-off-l1-0158', 'w-off-l1-0159', 'w-off-l1-0163', 'w-off-l1-0172', 'w-off-l1-0182', 'w-off-l1-0183', 'w-off-l1-0184', 'w-off-l1-0188', 'w-off-l1-0189', 'w-off-l1-0206', 'w-off-l1-0213', 'w-off-l1-0214'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'حرف المكان 在 (في / يتواجد)',
@@ -783,7 +801,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'التسوق والأسعار',
     titleZh: '这个多少钱？',
     subtitleAr: 'السؤال عن السعر باليوان 块، غالٍ ورخيص، وشراء الكتب.',
-    wordIds: ['w-mai', 'w-qian', 'w-kuai', 'w-gui', 'w-pianyi', 'w-dongxi', 'w-shu', 'w-ben', 'w-shouji', 'w-diannao'],
+    wordIds: ['w-off-l1-0218', 'w-off-l1-0219', 'w-off-l1-0220', 'w-off-l1-0221', 'w-off-l1-0222', 'w-off-l1-0223', 'w-off-l1-0225', 'w-off-l1-0239', 'w-off-l1-0240', 'w-off-l1-0251', 'w-off-l1-0255', 'w-off-l1-0257', 'w-off-l1-0266', 'w-off-l1-0267', 'w-off-l1-0282', 'w-off-l1-0285', 'w-off-l1-0290', 'w-off-l1-0291', 'w-off-l1-0292', 'w-off-l1-0313'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'السؤال عن السعر باللغة اليومية',
@@ -821,7 +839,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'المواصلات والحركة',
     titleZh: '坐出租车去',
     subtitleAr: 'التاكسي، القطار، الطائرة، وأفعال الحركة 去 · 来 · 回 · 坐.',
-    wordIds: ['w-chuzuche', 'w-feiji', 'w-huoche', 'w-che', 'w-qu', 'w-lai', 'w-hui', 'w-zuo-sit', 'w-men-door'],
+    wordIds: ['w-off-l1-0317', 'w-off-l1-0318', 'w-off-l1-0343', 'w-off-l1-0367', 'w-off-l1-0368', 'w-off-l1-0384', 'w-off-l1-0385', 'w-off-l1-0387', 'w-off-l1-0391', 'w-off-l1-0392', 'w-off-l1-0447', 'w-off-l1-0448', 'w-off-l1-0451', 'w-off-l1-0461', 'w-off-l1-0465', 'w-off-l1-0467', 'w-off-l1-0476', 'w-off-l1-0478', 'w-off-l1-0485', 'w-off-l1-0487'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'وصف وسيلة المواصلات بـ 坐',
@@ -865,7 +883,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'مهارات اللغة الصينية',
     titleZh: '我会说中文',
     subtitleAr: 'الاستماع، التحدث، القراءة، الكتابة، والمهارة المكتسبة بـ 会.',
-    wordIds: ['w-xue', 'w-zhongwen', 'w-kan', 'w-ting', 'w-shuo', 'w-du', 'w-xie', 'w-hanzi', 'w-hui-can', 'w-neng'],
+    wordIds: ['w-off-l1-0490', 'w-off-l1-0491', 'w-off-l1-0496', 'w-off-l1-0497', 'w-off-l1-0499', 'w-xue', 'w-zhongwen', 'w-kan', 'w-ting', 'w-shuo', 'w-du', 'w-xie', 'w-hanzi', 'w-hui-can', 'w-neng', 'w-gongzuo', 'w-shuijiao', 'w-tianqi', 'w-yu-rain', 'w-leng'],
     xpReward: 35,
     grammarNote: {
       titleAr: 'الفرق بين 会 و 能',
@@ -903,7 +921,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'الطقس والطبيعة',
     titleZh: '今天天气很好',
     subtitleAr: 'المطر، البرد، الحر، النار، الجبل، والشجرة.',
-    wordIds: ['w-tianqi', 'w-yu-rain', 'w-leng', 'w-re', 'w-huo', 'w-shan', 'w-mu'],
+    wordIds: ['w-re', 'w-da', 'w-xiao', 'w-duo', 'w-shao', 'w-gaoxing', 'w-mang', 'w-lei', 'w-kuai-fast', 'w-man', 'w-xin', 'w-shan', 'w-off-l1-0009', 'w-off-l1-0023', 'w-off-l1-0055', 'w-off-l1-0059', 'w-off-l1-0063', 'w-off-l1-0091', 'w-off-l1-0104', 'w-off-l1-0105'],
     xpReward: 30,
     grammarNote: {
       titleAr: 'لماذا نضع 很 قبل الصفة حتى لو لم نقصد "جداً"؟',
@@ -945,7 +963,7 @@ export const HSK1_LESSONS: Lesson[] = [
     titleAr: 'الصفات والمشاعر اليومية',
     titleZh: '高兴与忙碌',
     subtitleAr: 'كبير وصغير، كثير وقليل، سعيد، مشغول، ومتعب.',
-    wordIds: ['w-da', 'w-xiao', 'w-duo', 'w-shao', 'w-gaoxing', 'w-kuaile', 'w-mang', 'w-lei', 'w-kuai-fast', 'w-man', 'w-xin', 'w-gongzuo', 'w-shuijiao'],
+    wordIds: ['w-off-l1-0136', 'w-off-l1-0151', 'w-off-l1-0155', 'w-off-l1-0166', 'w-off-l1-0167', 'w-off-l1-0168', 'w-off-l1-0175', 'w-off-l1-0177', 'w-off-l1-0196', 'w-off-l1-0197', 'w-off-l1-0199', 'w-off-l1-0200', 'w-off-l1-0201', 'w-off-l1-0246', 'w-off-l1-0265', 'w-off-l1-0268', 'w-off-l1-0281', 'w-off-l1-0297', 'w-off-l1-0307', 'w-off-l1-0320'],
     xpReward: 40,
     grammarNote: {
       titleAr: 'الأضداد تساعدك على حفظ الضعف بنصف المجهود',
@@ -977,6 +995,167 @@ export const HSK1_LESSONS: Lesson[] = [
         targetChar: '大',
         explanationAr: 'الخط الأفقي أولاً ثم المائل يساراً ثم المائل يميناً.',
       },
+    ],
+  },
+  {
+    id: 'u7-l1',
+    unitId: 7,
+    order: 19,
+    titleAr: 'الأحداث الجارية الآن',
+    titleZh: '我正在学习',
+    subtitleAr: 'المضارع المستمر (在 / 正 / 正在…呢) والروتين اليومي.',
+    wordIds: ['w-off-l1-0323', 'w-off-l1-0342', 'w-off-l1-0350', 'w-off-l1-0362', 'w-off-l1-0363', 'w-off-l1-0364', 'w-off-l1-0366', 'w-off-l1-0370', 'w-off-l1-0379', 'w-off-l1-0394', 'w-off-l1-0406', 'w-off-l1-0407', 'w-off-l1-0420', 'w-off-l1-0422', 'w-off-l1-0426', 'w-off-l1-0474', 'w-off-l1-0475', 'w-off-l1-0481', 'w-off-l1-0482', 'w-off-l1-0488'],
+    xpReward: 40,
+    grammarNote: {
+      titleAr: 'المضارع المستمر (正在…呢)',
+      pattern: 'الفاعل + 在 / 正 / 正在 + الفعل (+ 呢)',
+      explanationAr: 'للتعبير عن حدث يجري الآن نضع 正在 أو 在 قبل الفعل، ويمكن إضافة 呢 في النهاية لنبرة طبيعية.',
+      examples: [
+        { hanzi: '我正在看书呢。', pinyin: 'Wǒ zhèngzài kànshū ne.', arabic: 'أنا أقرأ كتابًا الآن.' },
+        { hanzi: '他在打电话。', pinyin: 'Tā zài dǎ diànhuà.', arabic: 'هو يجري مكالمة هاتفية.' },
+      ],
+    },
+    exercises: [
+      { id: 'u7-l1-e1', type: 'meaning_match', promptAr: 'ما معنى 正在 ؟', options: [{ id: 'a', label: 'الآن (جاري الحدوث)' }, { id: 'b', label: 'أمس' }, { id: 'c', label: 'غدًا' }, { id: 'd', label: 'أبدًا' }], correctOptionId: 'a', explanationAr: 'تدل 正在 على استمرار الفعل لحظة الكلام.' },
+      { id: 'u7-l1-e2', type: 'stroke_check', promptAr: 'ارسم رمز 电 (كهرباء):', targetChar: '电', explanationAr: 'ابدأ بالإطار العلوي ثم الخط العمودي المنحني للخارج.' },
+    ],
+  },
+  {
+    id: 'u7-l2',
+    unitId: 7,
+    order: 20,
+    titleAr: 'العادات والتكرار اليومي',
+    titleZh: '我常常运动',
+    subtitleAr: 'العمل، الإنترنت، الرياضة، وظروف التكرار 常 / 常常 / 再.',
+    wordIds: ['w-off-l1-0489', 'w-off-l1-0028', 'w-off-l1-0029', 'w-off-l1-0038', 'w-off-l1-0039', 'w-off-l1-0052', 'w-off-l1-0056', 'w-off-l1-0058', 'w-off-l1-0060', 'w-off-l1-0068', 'w-off-l1-0077', 'w-off-l1-0078', 'w-off-l1-0080', 'w-off-l1-0081', 'w-off-l1-0082', 'w-off-l1-0087', 'w-off-l1-0088', 'w-off-l1-0103', 'w-off-l1-0110', 'w-off-l1-0111'],
+    xpReward: 40,
+    grammarNote: {
+      titleAr: 'ظروف التكرار (常 / 常常 / 再)',
+      pattern: 'الفاعل + 常(常) / 再 + الفعل',
+      explanationAr: 'نستخدم 常/常常 للعادات المتكررة، و再 لتكرار الفعل مرة أخرى في المستقبل.',
+      examples: [
+        { hanzi: '我常常去图书馆。', pinyin: 'Wǒ chángcháng qù túshūguǎn.', arabic: 'أذهب كثيرًا إلى المكتبة.' },
+        { hanzi: '请再说一次。', pinyin: 'Qǐng zài shuō yī cì.', arabic: 'من فضلك قلها مرة أخرى.' },
+      ],
+    },
+    exercises: [
+      { id: 'u7-l2-e1', type: 'meaning_match', promptAr: 'ما معنى 上班 ؟', options: [{ id: 'a', label: 'يذهب للعمل' }, { id: 'b', label: 'ينام' }, { id: 'c', label: 'يشتري كتابًا' }, { id: 'd', label: 'يمطر' }], correctOptionId: 'a', explanationAr: '上班 تعني بدء الدوام أو الذهاب للعمل.' },
+      { id: 'u7-l2-e2', type: 'stroke_check', promptAr: 'ارسم رمز 休 (يرتاح):', targetChar: '休', explanationAr: 'شخص (亻) يستند إلى شجرة (木) ليأخذ استراحة.' },
+    ],
+  },
+  {
+    id: 'u7-l3',
+    unitId: 7,
+    order: 21,
+    titleAr: 'الصحة والطقس والطبيعة',
+    titleZh: '下雨了去看病',
+    subtitleAr: 'زيارة الطبيب، وصف الطقس والمطر والريح، والجمل غير المسندة.',
+    wordIds: ['w-off-l1-0112', 'w-off-l1-0113', 'w-off-l1-0114', 'w-off-l1-0125', 'w-off-l1-0126', 'w-off-l1-0131', 'w-off-l1-0150', 'w-off-l1-0153', 'w-off-l1-0190', 'w-off-l1-0193', 'w-off-l1-0194', 'w-off-l1-0195', 'w-off-l1-0249', 'w-off-l1-0283', 'w-off-l1-0287', 'w-off-l1-0288', 'w-off-l1-0289', 'w-off-l1-0301', 'w-off-l1-0316', 'w-off-l1-0321'],
+    xpReward: 40,
+    grammarNote: {
+      titleAr: 'الجملة المختصرة (非主谓句)',
+      pattern: '下雨了！ / 太好了！ / 没事儿！',
+      explanationAr: 'في الصينية لا نحتاج فاعلًا صوريًا لوصف الطقس أو المواقف اليومية المختصرة.',
+      examples: [
+        { hanzi: '外边下雨了！', pinyin: 'Wàibian xià yǔ le!', arabic: 'لقد بدأت تمطر بالخارج!' },
+        { hanzi: '今天风很大。', pinyin: 'Jīntiān fēng hěn dà.', arabic: 'الرياح قوية جدًا اليوم.' },
+      ],
+    },
+    exercises: [
+      { id: 'u7-l3-e1', type: 'meaning_match', promptAr: 'ما معنى 看病 ؟', options: [{ id: 'a', label: 'يزور الطبيب' }, { id: 'b', label: 'يشاهد فيلمًا' }, { id: 'c', label: 'يقرأ كتابًا' }, { id: 'd', label: 'يفتح الباب' }], correctOptionId: 'a', explanationAr: '看病 تعني الكشف الطبي أو زيارة الطبيب.' },
+      { id: 'u7-l3-e2', type: 'stroke_check', promptAr: 'ارسم رمز 风 (ريح):', targetChar: '风', explanationAr: 'ارسم الإطار الخارجي أولًا ثم التقاطع بالداخل.' },
+    ],
+  },
+  {
+    id: 'u7-l4',
+    unitId: 7,
+    order: 22,
+    titleAr: 'الطلبات اليومية والمنزل',
+    titleZh: '请先关门',
+    subtitleAr: 'فتح وإغلاق الأشياء، حمل ووضع الأغراض، وجمل الطلب والنهي.',
+    wordIds: ['w-off-l1-0326', 'w-off-l1-0327', 'w-off-l1-0329', 'w-off-l1-0335', 'w-off-l1-0339', 'w-off-l1-0344', 'w-off-l1-0347', 'w-off-l1-0352', 'w-off-l1-0371', 'w-off-l1-0375', 'w-off-l1-0376', 'w-off-l1-0386', 'w-off-l1-0390', 'w-off-l1-0396', 'w-off-l1-0417', 'w-off-l1-0440', 'w-off-l1-0456', 'w-off-l1-0462', 'w-off-l1-0463', 'w-off-l1-0500'],
+    xpReward: 40,
+    grammarNote: {
+      titleAr: 'جملة الطلب والنهي (祈使句)',
+      pattern: '请 + فعل | 别 + فعل | فعل + 吧',
+      explanationAr: 'استخدم 请 للتأدب في الطلب، و别 للنهي اللطيف، و吧 للاقتراح التشاركي.',
+      examples: [
+        { hanzi: '请关上门。', pinyin: 'Qǐng guānshang mén.', arabic: 'من فضلك أغلق الباب.' },
+        { hanzi: '别忘带手机！', pinyin: 'Bié wàng dài shǒujī!', arabic: 'لا تنسَ إحضار هاتفك!' },
+      ],
+    },
+    exercises: [
+      { id: 'u7-l4-e1', type: 'meaning_match', promptAr: 'ما معنى 别 ؟', options: [{ id: 'a', label: 'لا تفعل (نهي)' }, { id: 'b', label: 'نعم' }, { id: 'c', label: 'شكرًا' }, { id: 'd', label: 'فوق' }], correctOptionId: 'a', explanationAr: 'تُستخدم 别 قبل الفعل للنهي اللطيف.' },
+      { id: 'u7-l4-e2', type: 'stroke_check', promptAr: 'ارسم رمز 门 (باب):', targetChar: '门', explanationAr: 'النقطة العلوية ثم العمودي ثم القوس الملتف.' },
+    ],
+  },
+  {
+    id: 'u8-l1',
+    unitId: 8,
+    order: 23,
+    titleAr: 'القدرة والمهارة والاستطاعة',
+    titleZh: '我会说汉语',
+    subtitleAr: 'الفرق الجوهري بين 会 و 能 و 想 و 要 في المحادثة.',
+    wordIds: ['w-off-l1-0002', 'w-off-l1-0005', 'w-off-l1-0013', 'w-off-l1-0014', 'w-off-l1-0024', 'w-off-l1-0025', 'w-off-l1-0026', 'w-off-l1-0030', 'w-off-l1-0031', 'w-off-l1-0033', 'w-off-l1-0040', 'w-off-l1-0041', 'w-off-l1-0065', 'w-off-l1-0066', 'w-off-l1-0108', 'w-off-l1-0115', 'w-off-l1-0117', 'w-off-l1-0119', 'w-off-l1-0122', 'w-off-l1-0132'],
+    xpReward: 45,
+    grammarNote: {
+      titleAr: 'الأفعال المساعدة (会 / 能 / 想 / 要)',
+      pattern: 'الفاعل + 会 / 能 / 想 / 要 + الفعل',
+      explanationAr: '会 للمهارات المكتسبة بالتعلم، 能 للاستطاعة الظرفية، 想 للرغبة اللطيفة، و要 للحاجة أو النية الحازمة.',
+      examples: [
+        { hanzi: '我会说一点儿汉语。', pinyin: 'Wǒ huì shuō yīdiǎnr Hànyǔ.', arabic: 'أعرف التحدث بقليل من الصينية.' },
+        { hanzi: '我能帮你找书。', pinyin: 'Wǒ néng bāng nǐ zhǎo shū.', arabic: 'يمكنني مساعدتك في البحث عن الكتاب.' },
+      ],
+    },
+    exercises: [
+      { id: 'u8-l1-e1', type: 'meaning_match', promptAr: 'أي فعل يُستخدم لمهارة متعلّمة مثل التحدث بالصينية؟', options: [{ id: 'a', label: '会' }, { id: 'b', label: '在' }, { id: 'c', label: '比' }, { id: 'd', label: '太' }], correctOptionId: 'a', explanationAr: '会 تعبّر عن مهارة مكتسبة بالتعلم والتدريب.' },
+      { id: 'u8-l1-e2', type: 'stroke_check', promptAr: 'ارسم رمز 会 (يعرف مهارة):', targetChar: '会', explanationAr: 'السقف (人) في الأعلى ثم الجزء السفلي.' },
+    ],
+  },
+  {
+    id: 'u8-l2',
+    unitId: 8,
+    order: 24,
+    titleAr: 'المقارنات والتفضيل',
+    titleZh: '他比我高',
+    subtitleAr: 'صيغة المقارنة بـ 比 و 没有 والتفضيل بـ 最.',
+    wordIds: ['w-off-l1-0133', 'w-off-l1-0134', 'w-off-l1-0140', 'w-off-l1-0141', 'w-off-l1-0142', 'w-off-l1-0152', 'w-off-l1-0186', 'w-off-l1-0187', 'w-off-l1-0191', 'w-off-l1-0210', 'w-off-l1-0232', 'w-off-l1-0330', 'w-off-l1-0336', 'w-off-l1-0338', 'w-off-l1-0358', 'w-off-l1-0377', 'w-off-l1-0378', 'w-off-l1-0397', 'w-off-l1-0408', 'w-off-l1-0416'],
+    xpReward: 45,
+    grammarNote: {
+      titleAr: 'المقارنة (比 / 没有) والتفضيل (最)',
+      pattern: 'A 比 B + صفة | A 没有 B + صفة | 最 + صفة',
+      explanationAr: 'تجنّب وضع 很 مع 比! وللنفي نستخدم 没有، وللتفضيل المطلق نستخدم 最.',
+      examples: [
+        { hanzi: '今天比昨天冷。', pinyin: 'Jīntiān bǐ zuótiān lěng.', arabic: 'اليوم أبرد من أمس.' },
+        { hanzi: '我最喜欢学习汉语。', pinyin: 'Wǒ zuì xǐhuan xuéxí Hànyǔ.', arabic: 'أكثر ما أحب هو تعلم الصينية.' },
+      ],
+    },
+    exercises: [
+      { id: 'u8-l2-e1', type: 'meaning_match', promptAr: 'أي جملة صحيحة نحويًا؟', options: [{ id: 'a', label: '他比我高。' }, { id: 'b', label: '他比我很高。' }, { id: 'c', label: '他是比我高。' }, { id: 'd', label: '比他我高。' }], correctOptionId: 'a', explanationAr: 'لا نستخدم 很 أو 是 في جملة المقارنة البسيطة بـ 比.' },
+      { id: 'u8-l2-e2', type: 'stroke_check', promptAr: 'ارسم رمز 比 (يقارن):', targetChar: '比', explanationAr: 'الجانب الأيسر أولًا ثم الأيمن.' },
+    ],
+  },
+  {
+    id: 'u8-l3',
+    unitId: 8,
+    order: 25,
+    titleAr: 'المشاعر والتزامن وختام HSK 1',
+    titleZh: '一边吃一边说',
+    subtitleAr: 'التعجب (太…了)، الفعلين المتزامنين (一边…一边…)، والجاهزية التامة للامتحان.',
+    wordIds: ['w-off-l1-0433', 'w-off-l1-0434', 'w-off-l1-0435', 'w-off-l1-0436', 'w-off-l1-0438', 'w-off-l1-0442', 'w-off-l1-0443', 'w-off-l1-0445', 'w-off-l1-0446', 'w-off-l1-0453', 'w-off-l1-0460', 'w-off-l1-0469', 'w-off-l1-0470', 'w-off-l1-0471', 'w-off-l1-0483', 'w-off-l1-0484', 'w-off-l1-0486', 'w-off-l1-0492', 'w-off-l1-0493', 'w-off-l1-0494'],
+    xpReward: 50,
+    grammarNote: {
+      titleAr: 'التزامن والتعجب (一边…一边… / 太…了)',
+      pattern: 'الفاعل + 一边 + فعل1 + 一边 + فعل2 | 太 + صفة + 了！',
+      explanationAr: 'استخدم 一边…一边… للقيام بفعلين معًا في آنٍ واحد، و太…了 للتعجب والحماس!',
+      examples: [
+        { hanzi: '他一边喝茶，一边读书。', pinyin: 'Tā yībiān hē chá, yībiān dúshū.', arabic: 'هو يشرب الشاي بينما يقرأ.' },
+        { hanzi: '太好了，我学完HSK1了！', pinyin: 'Tài hǎo le, wǒ xué wán HSK1 le!', arabic: 'رائع جدًا، أنهيت دراسة HSK 1!' },
+      ],
+    },
+    exercises: [
+      { id: 'u8-l3-e1', type: 'meaning_match', promptAr: 'ما معنى 一边…一边… ؟', options: [{ id: 'a', label: 'بينما... (فعلان معًا)' }, { id: 'b', label: 'أكثر من' }, { id: 'c', label: 'بسبب' }, { id: 'd', label: 'بعد أن' }], correctOptionId: 'a', explanationAr: 'تدل على فعلين متزامنين في نفس الوقت.' },
+      { id: 'u8-l3-e2', type: 'stroke_check', promptAr: 'ارسم رمز 最 (الأكثر):', targetChar: '最', explanationAr: 'ابدأ بـ 日 في الأعلى ثم الجزء السفلي.' },
     ],
   },
 ];

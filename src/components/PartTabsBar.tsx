@@ -2,50 +2,58 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { GraduationCap, Map, Target } from 'lucide-react';
+import { Compass, GraduationCap, Map, Target } from 'lucide-react';
 
 interface PartTabsBarProps {
-  active: 'focus' | 'hsk1' | 'hsk2';
+  active: 'focus' | 'roadmap' | 'hsk1' | 'hsk2' | 'other';
 }
 
-const PARTS = [
+const ITEMS = [
   {
     id: 'focus' as const,
     href: '/',
-    step: 'الجزء ١',
+    tag: 'تهيئة مستقلة',
     title: 'التهيئة والتركيز',
     sub: 'بومودورو · منع التشتت · الساعات · التقويم',
     icon: Target,
   },
   {
+    id: 'roadmap' as const,
+    href: '/roadmap',
+    tag: 'مسار شامل',
+    title: 'الخريطة العامة (HSK 1–9)',
+    sub: 'GF0025-2021 · 11,092 كلمة · 3,000 رمز',
+    icon: Compass,
+  },
+  {
     id: 'hsk1' as const,
     href: '/hsk1',
-    step: 'الجزء ٢',
-    title: 'المستوى الأول HSK 1',
-    sub: '18 يوماً · 6 مراحل لكل درس',
+    tag: 'المستوى ١',
+    title: 'HSK 1 · التأسيسي',
+    sub: '500 كلمة · 300 رمز · 48 قاعدة · 25 يومًا',
     icon: Map,
   },
   {
     id: 'hsk2' as const,
     href: '/hsk2',
-    step: 'الجزء ٣',
-    title: 'المستوى الثاني HSK 2+',
-    sub: 'أيام HSK 2 · خريطة HSK 3–9',
+    tag: 'المستوى ٢',
+    title: 'HSK 2 · التواصلي',
+    sub: '772 كلمة جديدة · 300 رمز · 12 يومًا',
     icon: GraduationCap,
   },
 ];
 
 export function PartTabsBar({ active }: PartTabsBarProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-      {PARTS.map((part) => {
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+      {ITEMS.map((part) => {
         const Icon = part.icon;
         const isCurrent = active === part.id;
         return (
           <Link
             key={part.id}
             href={part.href}
-            className={`px-4 py-3 rounded-2xl border transition-all flex items-center gap-3 ${
+            className={`px-3.5 py-3 rounded-2xl border transition-all flex items-center gap-3 ${
               isCurrent
                 ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
                 : 'bg-white text-[#1C1917] border-[#E7E0D5] hover:border-[#C83E2B]'
@@ -60,7 +68,7 @@ export function PartTabsBar({ active }: PartTabsBarProps) {
             </div>
             <div className="min-w-0">
               <p className={`text-[10px] font-bold ${isCurrent ? 'text-[#FDE68A]' : 'text-[#78716C]'}`}>
-                {part.step}
+                {part.tag}
               </p>
               <p className="text-sm font-bold truncate">{part.title}</p>
               <p className={`text-[11px] truncate ${isCurrent ? 'text-white/75' : 'text-[#78716C]'}`}>
