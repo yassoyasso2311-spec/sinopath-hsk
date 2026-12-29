@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AudioLines,
   CheckCircle2,
-  ExternalLink,
   HelpCircle,
   Play,
   Sparkles,
@@ -18,7 +17,7 @@ import {
   TONE_PAIR_QUIZ,
   applyToneMark,
 } from '@/data/pinyin';
-import { ALAA_CHANNEL_URL, ALAA_PINYIN_VIDEOS } from '@/data/lessons-enrichment';
+import { ALAA_PINYIN_VIDEOS } from '@/data/lessons-enrichment';
 import { playErrorBump, playSuccessChime, playToneContour, playToneSequence, speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
@@ -117,7 +116,7 @@ export default function PinyinLabPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#C83E2B]">مقتبس من Pinyin lite + ChineseSkill · منهج أ. آلاء حسين</p>
+          <p className="text-xs font-semibold text-[#C83E2B]">مختبر النغمات الأربع والصوتيات · دروس منهجية مصورة بشرح متعمق لأساتذة مصريين متخصصين في اللغة الصينية</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">مختبر البينيين والنغمات الأربع</h1>
           <p className="text-sm text-[#57534E] mt-1">
             رسوم بيانية تفاعلية لارتفاع وانخفاض الصوت، مقارنة موجتك الصوتية بالنطق الأصلي، ونصائح مخصصة للعرب.
@@ -330,33 +329,24 @@ export default function PinyinLabPage() {
             </div>
           </div>
 
-          {/* Alaa Hussein Complete Pinyin Video Course */}
+          {/* Complete Pinyin Video Course */}
           <div className="paper-card p-5 sm:p-6 bg-white space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-[#1C1917]">
-                  كورس الصوتيات الكامل (Pinyin) — أ. آلاء حسين (هنذاكر صيني)
+                  كورس الصوتيات الكامل (Pinyin) — دروس منهجية مصورة لأساتذة مصريين متخصصين
                 </h2>
                 <p className="text-xs text-[#78716C] mt-0.5">
                   3 حلقات متدرجة لتأسيس النطق السليم باللغة العربية قبل البدء في حفظ الكلمات.
                 </p>
               </div>
-              <a
-                href={ALAA_CHANNEL_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1 hover:underline"
-              >
-                <span>زيارة قناة هنذاكر صيني</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
             </div>
 
             {activeVideoId && ALAA_PINYIN_VIDEOS.some((v) => v.youtubeId === activeVideoId) && (
               <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#E7E0D5]">
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${activeVideoId}?rel=0&hl=ar&autoplay=1`}
-                  title="شرح الصوتيات — هنذاكر صيني"
+                  title="كورس الصوتيات المصور — داو سينو"
                   className="w-full h-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

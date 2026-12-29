@@ -31,6 +31,7 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
   const [revealedLines, setRevealedLines] = useState<Record<number, boolean>>({});
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
   const [markedDone, setMarkedDone] = useState(false);
+  const [interacted, setInteracted] = useState(false);
 
   const playRunRef = useRef(0);
 
@@ -46,6 +47,7 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
   };
 
   const handlePlayAll = async () => {
+    setInteracted(true);
     if (playingIdx !== null) {
       stopPlayback();
       return;
@@ -64,6 +66,7 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
   };
 
   const toggleRevealLine = (idx: number) => {
+    setInteracted(true);
     setRevealedLines((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
@@ -112,6 +115,7 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
           <button
             type="button"
             onClick={() => {
+              setInteracted(true);
               setRolePlayMode((v) => !v);
               setRevealedLines({});
             }}
@@ -184,7 +188,10 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => speakChinese(line.hanzi)}
+                      onClick={() => {
+                        setInteracted(true);
+                        speakChinese(line.hanzi);
+                      }}
                       className="h-8 w-8 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-[#C83E2B] flex items-center justify-center hover:bg-[#C83E2B] hover:text-white cursor-pointer"
                       aria-label="نطق الجملة"
                     >
@@ -192,7 +199,10 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
                     </button>
                     <button
                       type="button"
-                      onClick={() => speakChinese(line.hanzi, { slow: true })}
+                      onClick={() => {
+                        setInteracted(true);
+                        speakChinese(line.hanzi, { slow: true });
+                      }}
                       className="h-8 w-8 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] flex items-center justify-center hover:bg-[#F3EDE3] cursor-pointer"
                       aria-label="نطق بطيء"
                     >
@@ -261,18 +271,27 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button
           type="button"
+          disabled={!interacted && !markedDone}
           onClick={() => {
             setMarkedDone(true);
             onCompleteStage?.();
           }}
-          className={`px-5 py-2.5 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+          className={`px-5 py-2.5 rounded-xl text-sm font-bold inline-flex items-center gap-2 transition-colors ${
             markedDone
-              ? 'bg-[#E8F4F0] text-[#1D7A63] border border-[#1D7A63]/30'
-              : 'bg-[#1D7A63] text-white hover:bg-[#166250]'
+              ? 'bg-[#E8F4F0] text-[#1D7A63] border border-[#1D7A63]/30 cursor-pointer'
+              : interacted
+              ? 'bg-[#1D7A63] text-white hover:bg-[#166250] cursor-pointer'
+              : 'bg-[#E7E0D5] text-[#78716C] cursor-not-allowed'
           }`}
         >
           <CheckCircle2 className="h-4 w-4" />
-          <span>{markedDone ? 'تم تسجيل ممارسة الحوار ✓' : 'أتممت ممارسة الحوار ✓'}</span>
+          <span>
+            {markedDone
+              ? 'تم تسجيل ممارسة الحوار ✓'
+              : interacted
+              ? 'أتممت ممارسة الحوار ✓'
+              : 'استمع لجملة أو فعّل تمثيل الدور أولاً'}
+          </span>
         </button>
         <span className="text-xs text-[#78716C]">اضغط على أي رمز صيني لفتح بطاقة القاموس الفوري (Pleco).</span>
       </div>

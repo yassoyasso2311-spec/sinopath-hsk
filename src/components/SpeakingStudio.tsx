@@ -120,10 +120,10 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [savedScoreMsg, setSavedScoreMsg] = useState<string | null>(null);
 
-  // Self-evaluation rubric sliders
-  const [clarity, setClarity] = useState(80);
-  const [tones, setTones] = useState(75);
-  const [fluency, setFluency] = useState(80);
+  // Self-evaluation rubric sliders (unlocked only after a real attempt)
+  const [clarity, setClarity] = useState(0);
+  const [tones, setTones] = useState(0);
+  const [fluency, setFluency] = useState(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -200,6 +200,9 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
     setAutoScore(null);
     setSavedScoreMsg(null);
     setStatusNotice(null);
+    setClarity(0);
+    setTones(0);
+    setFluency(0);
     if (mediaUrlRef.current) {
       URL.revokeObjectURL(mediaUrlRef.current);
       mediaUrlRef.current = null;
@@ -280,6 +283,9 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
           mediaUrlRef.current = nextUrl;
           setMediaKind(mode);
           setMediaUrl(nextUrl);
+          setClarity(60);
+          setTones(60);
+          setFluency(60);
         } else {
           setStatusNotice('لم تُحفظ بيانات صوتية. تأكد من التحدث لبضع ثوانٍ قبل الضغط على إيقاف، أو استخدم رفع الملف.');
         }
@@ -319,6 +325,9 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
     mediaUrlRef.current = url;
     setMediaKind(file.type.startsWith('video/') ? 'video' : 'audio');
     setMediaUrl(url);
+    setClarity(60);
+    setTones(60);
+    setFluency(60);
     setStatusNotice(null);
     e.target.value = '';
   };
@@ -651,16 +660,42 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
             </div>
 
             {autoScore !== null && (
-              <div className="p-4 rounded-2xl bg-[#E8F4F0]/55 border border-[#1D7A63]/25 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-[#78716C]">التقييم الآلي لنطقك (Speech Recognition)</p>
-                  <p className="text-sm text-[#1C1917] mt-1">
-                    ما سمعه المتصفح: <strong className="font-zh text-[#1D4ED8]">{transcript}</strong>
-                  </p>
-                  <p className="text-xs text-[#1D7A63] font-semibold mt-0.5">{targetScoreLabel(autoScore)}</p>
+              <div className="p-4 rounded-2xl bg-[#E8F4F0]/55 border border-[#1D7A63]/25 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-[#78716C]">التقييم الآلي لنطقك (Speech Recognition)</p>
+                    <p className="text-sm text-[#1C1917] mt-1">
+                      ما سمعه المتصفح: <strong className="font-zh text-[#1D4ED8]">{transcript}</strong>
+                    </p>
+                    <p className="text-xs text-[#1D7A63] font-semibold mt-0.5">{targetScoreLabel(autoScore)}</p>
+                  </div>
+                  <div className="text-3xl font-bold" style={{ color: autoScore >= 75 ? '#1D7A63' : '#D9822B' }}>
+                    {autoScore}%
+                  </div>
                 </div>
-                <div className="text-3xl font-bold" style={{ color: autoScore >= 75 ? '#1D7A63' : '#D9822B' }}>
-                  {autoScore}%
+
+                {/* Character-by-Character Colored Pronunciation Diff */}
+                <div className="space-y-1.5 pt-2 border-t border-[#1D7A63]/20">
+                  <div dir="ltr" className="flex flex-wrap items-center justify-end gap-1.5">
+                    {Array.from(normalizeZh(activePhrase.hanzi)).map((ch, ci) => {
+                      const heard = normalizeZh(transcript).includes(ch);
+                      return (
+                        <span
+                          key={`${ch}-${ci}`}
+                          className={`px-2 py-1 rounded-lg font-zh text-lg font-bold border ${
+                            heard
+                              ? 'bg-[#E8F4F0] text-[#1D7A63] border-[#1D7A63]/40'
+                              : 'bg-[#FBECE9] text-[#C83E2B] border-[#C83E2B]/40 underline decoration-dotted'
+                          }`}
+                        >
+                          {ch}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-[#57534E] font-semibold">
+                    أخضر: نطق صحيح · أحمر: يحتاج إعادة
+                  </p>
                 </div>
               </div>
             )}
@@ -673,55 +708,66 @@ export function SpeakingStudio({ lessonId, phrases, onCompleteStage }: SpeakingS
           </p>
         )}
 
-        {/* Self-Evaluation Rubric */}
-        <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#1C1917]">
-              {studioMode === 'recognize' && autoScore !== null
-                ? 'نتيجة التقييم الآلي جاهزة للحفظ:'
-                : 'تقييم نطقك بعد المقارنة بالمقطع الأصلي:'}
-            </span>
-            <span className="text-sm font-bold text-[#C83E2B]">{finalScoreToSave}%</span>
+        {/* Evaluation Rubric (locked until a real attempt is made) */}
+        {!mediaUrl && autoScore === null ? (
+          <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-dashed border-[#D6CBB9] text-center space-y-1.5">
+            <p className="text-xs font-bold text-[#1C1917]">التقييم مقفل لحين تنفيذ محاولة نطق حقيقية</p>
+            <p className="text-xs text-[#57534E]">
+              سجّل صوتك أو استخدم التقييم الآلي المباشر أولاً لتفعيل بطاقة التقييم وحفظ نتيجتك.
+            </p>
           </div>
+        ) : (
+          <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#1C1917]">
+                {studioMode === 'recognize' && autoScore !== null
+                  ? 'نتيجة التقييم الآلي جاهزة للحفظ:'
+                  : 'تقييم نطقك بعد المقارنة بالمقطع الأصلي:'}
+              </span>
+              <span className="text-sm font-bold text-[#C83E2B]">{finalScoreToSave}%</span>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            {[
-              { id: 'clarity', label: 'وضوح الحروف', value: clarity, setter: setClarity },
-              { id: 'tones', label: 'دقة النغمات', value: tones, setter: setTones },
-              { id: 'fluency', label: 'السلاسة والسرعة', value: fluency, setter: setFluency },
-            ].map((item) => (
-              <label key={item.id} className="space-y-1 block">
-                <div className="flex items-center justify-between font-semibold text-[#57534E]">
-                  <span>{item.label}</span>
-                  <span>{item.value}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={20}
-                  max={100}
-                  step={5}
-                  value={item.value}
-                  onChange={(e) => item.setter(Number(e.target.value))}
-                  className="w-full accent-[#C83E2B]"
-                />
-              </label>
-            ))}
-          </div>
+            {studioMode !== 'recognize' || autoScore === null ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                {[
+                  { id: 'clarity', label: 'وضوح الحروف', value: clarity, setter: setClarity },
+                  { id: 'tones', label: 'دقة النغمات', value: tones, setter: setTones },
+                  { id: 'fluency', label: 'السلاسة والسرعة', value: fluency, setter: setFluency },
+                ].map((item) => (
+                  <label key={item.id} className="space-y-1 block">
+                    <div className="flex items-center justify-between font-semibold text-[#57534E]">
+                      <span>{item.label}</span>
+                      <span>{item.value}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={20}
+                      max={100}
+                      step={5}
+                      value={item.value}
+                      onChange={(e) => item.setter(Number(e.target.value))}
+                      className="w-full accent-[#C83E2B]"
+                    />
+                  </label>
+                ))}
+              </div>
+            ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button
-              type="button"
-              onClick={handleSaveScore}
-              className="px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-bold hover:bg-[#A63020] cursor-pointer inline-flex items-center gap-2"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              <span>حفظ التقييم ({finalScoreToSave}%)</span>
-            </button>
-            {savedScoreMsg && (
-              <span className="text-xs font-bold text-[#1D7A63]">{savedScoreMsg}</span>
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleSaveScore}
+                className="px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-bold hover:bg-[#A63020] cursor-pointer inline-flex items-center gap-2"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>حفظ التقييم ({finalScoreToSave}%)</span>
+              </button>
+              {savedScoreMsg && (
+                <span className="text-xs font-bold text-[#1D7A63]">{savedScoreMsg}</span>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Recent Speaking History */}

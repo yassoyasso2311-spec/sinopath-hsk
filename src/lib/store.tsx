@@ -8,6 +8,7 @@ import type {
   ExamAttemptState,
   LearningStoreData,
   LessonStageKey,
+  SavedSentenceCard,
   SpeakingScoreState,
   StudySessionState,
 } from '@/types/learning';
@@ -46,6 +47,7 @@ const DEFAULT_STORE: LearningStoreData = {
   characterMastery: {},
   examAttempts: [],
   savedWords: ['w-nihao', 'w-shui-water', 'w-hao'],
+  savedSentences: [],
   studySessions: [],
   dailyNotes: [],
   speakingScores: [],
@@ -92,6 +94,7 @@ interface LearningContextValue {
   markLessonStageComplete: (lessonId: string, stage: LessonStageKey) => void;
   reviewSrsWord: (wordId: string, rating: SrsRating) => void;
   toggleSavedWord: (wordId: string) => void;
+  toggleSavedSentence: (input: Omit<SavedSentenceCard, 'createdAt'>) => void;
   recordStrokePractice: (hanzi: string, perfect: boolean) => void;
   addXp: (amount: number) => void;
   createCustomDeck: (title: string, description: string, wordIds: string[]) => void;
@@ -451,6 +454,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
               targetCourseHours: parsed.profile?.targetCourseHours ?? 600,
             },
             lessonStages: parsed.lessonStages ?? {},
+            savedSentences: Array.isArray(parsed.savedSentences) ? parsed.savedSentences : [],
             studySessions: parsed.studySessions ?? [],
             dailyNotes: parsed.dailyNotes ?? [],
             speakingScores: parsed.speakingScores ?? [],
@@ -750,6 +754,23 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
           savedWords: exists
             ? prev.savedWords.filter((id) => id !== wordId)
             : [...prev.savedWords, wordId],
+        };
+        persistLocal(next);
+        return next;
+      });
+    },
+    [persistLocal]
+  );
+
+  const toggleSavedSentence = useCallback(
+    (input: Omit<SavedSentenceCard, 'createdAt'>) => {
+      setData((prev) => {
+        const exists = prev.savedSentences.some((s) => s.id === input.id);
+        const next: LearningStoreData = {
+          ...prev,
+          savedSentences: exists
+            ? prev.savedSentences.filter((s) => s.id !== input.id)
+            : [{ ...input, createdAt: new Date().toISOString() }, ...prev.savedSentences],
         };
         persistLocal(next);
         return next;
@@ -1293,6 +1314,7 @@ export function LearningProvider({ children }: { children: React.ReactNode }) {
         markLessonStageComplete,
         reviewSrsWord,
         toggleSavedWord,
+        toggleSavedSentence,
         recordStrokePractice,
         addXp,
         createCustomDeck,

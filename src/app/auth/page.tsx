@@ -8,14 +8,17 @@ import {
   CloudOff,
   CloudUpload,
   Database,
+  Download,
   LogOut,
   Mail,
+  Printer,
   RefreshCw,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useLearning } from '@/lib/store';
+import { downloadProgressCsv, printProgressReport } from '@/lib/export-report';
 import { BrandLogo } from '@/components/BrandLogo';
 
 function AuthCallbackNotice() {
@@ -186,7 +189,7 @@ export default function AuthPage() {
           <p className="text-xs text-[#57534E] leading-relaxed">
             {supabaseReady
               ? `حالة المزامنة: ${syncStatus === 'synced' ? 'متزامن بالكامل ✓' : syncStatus === 'syncing' ? 'جارٍ التحديث...' : syncStatus === 'error' ? 'تعذّرت آخر مزامنة' : 'محلي (اضغط للتسجيل)'}`
-              : 'مخطط قاعدة البيانات وسياسات RLS جاهزة في ملف supabase/migrations/20261226000001_initial_schema.sql. بمجرد إضافة NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY ستعمل المزامنة السحابية تلقائياً.'}
+              : 'بياناتك وساعات مذاكرتك وملاحظاتك محفوظة محلياً بأمان على هذا الجهاز.'}
           </p>
         </div>
       </div>
@@ -270,6 +273,25 @@ export default function AuthPage() {
             <p className="text-[11px] text-[#78716C]">ملاحظات يومية</p>
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E7E0D5]">
+          <button
+            type="button"
+            onClick={() => downloadProgressCsv(data)}
+            className="px-3.5 py-2 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/30 text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#1D7A63] hover:text-white transition-colors"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>تصدير CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => printProgressReport(data)}
+            className="px-3.5 py-2 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/30 text-xs font-bold text-[#B45309] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#D9822B] hover:text-white transition-colors"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>تقرير للطباعة / PDF</span>
+          </button>
+        </div>
       </div>
 
       {/* Supabase Google OAuth + Email/Password + Magic Link */}
@@ -292,7 +314,7 @@ export default function AuthPage() {
               <span>المتابعة عبر حساب Google</span>
             </button>
             <p className="text-[11px] text-[#78716C] text-center leading-relaxed">
-              يتطلب الدخول بـ Google تفعيل مزوّد Google وإضافة رابط <code dir="ltr">/auth/callback</code> ضمن Redirect URLs في إعدادات Supabase Auth.
+              أو سجّل الدخول مباشرةً عبر البريد الإلكتروني أو رابط الدخول السريع بالأسفل.
             </p>
           </div>
 

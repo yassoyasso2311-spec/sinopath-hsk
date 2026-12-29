@@ -409,6 +409,16 @@ export interface UserProfileState {
   targetCourseHours: number;
 }
 
+export interface SavedSentenceCard {
+  id: string;
+  hanzi: string;
+  pinyin: string;
+  arabic: string;
+  sourceAr: string;
+  hskLevel: number;
+  createdAt: string;
+}
+
 export interface LearningStoreData {
   profile: UserProfileState;
   lessonProgress: Record<string, LessonProgressState>;
@@ -418,6 +428,7 @@ export interface LearningStoreData {
   characterMastery: Record<string, CharacterMasteryState>;
   examAttempts: ExamAttemptState[];
   savedWords: string[];
+  savedSentences: SavedSentenceCard[];
   studySessions: StudySessionState[];
   dailyNotes: DailyNoteState[];
   speakingScores: SpeakingScoreState[];

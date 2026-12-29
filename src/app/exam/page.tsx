@@ -12,7 +12,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import { HSK1_EXAM_QUESTIONS } from '@/data/exam';
+import { HSK1_EXAM_QUESTIONS, HSK2_EXAM_QUESTIONS } from '@/data/exam';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
@@ -27,16 +27,19 @@ const SECTION_LABELS: Record<ExamSection, string> = {
 export default function ExamPage() {
   const { data, hydrated, recordExamAttempt } = useLearning();
   const { bindLessonContext } = useFocus();
+  const [examLevel, setExamLevel] = useState<1 | 2>(1);
   const [phase, setPhase] = useState<'intro' | 'active' | 'result'>('intro');
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      bindLessonContext({ label: 'اختبار HSK 1 الشامل', hskLevel: 1 }, false);
-    });
-  }, [bindLessonContext]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
+
+  const questions = examLevel === 2 ? HSK2_EXAM_QUESTIONS : HSK1_EXAM_QUESTIONS;
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      bindLessonContext({ label: `اختبار HSK ${examLevel} الشامل`, hskLevel: examLevel }, false);
+    });
+  }, [bindLessonContext, examLevel]);
 
   useEffect(() => {
     if (phase !== 'active') return;
@@ -46,7 +49,7 @@ export default function ExamPage() {
 
   const scores = useMemo(() => {
     const compute = (section: ExamSection) => {
-      const qs = HSK1_EXAM_QUESTIONS.filter((q) => q.section === section);
+      const qs = questions.filter((q) => q.section === section);
       const right = qs.filter((q) => answers[q.id] === q.correctOptionId).length;
       return Math.round((right / Math.max(1, qs.length)) * 100);
     };
@@ -55,15 +58,24 @@ export default function ExamPage() {
     const writing = compute('writing');
     const total = listening + reading + writing;
     return { listening, reading, writing, total, passed: total >= 180 };
-  }, [answers]);
+  }, [answers, questions]);
 
-  const currentQuestion = HSK1_EXAM_QUESTIONS[currentIdx];
+  const currentQuestion = questions[currentIdx];
   const answeredCount = Object.keys(answers).length;
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const handleSelectLevel = (lvl: 1 | 2) => {
+    if (lvl === examLevel) return;
+    setExamLevel(lvl);
+    setPhase('intro');
+    setAnswers({});
+    setCurrentIdx(0);
+    setSecondsElapsed(0);
   };
 
   const handleStart = () => {
@@ -75,7 +87,7 @@ export default function ExamPage() {
 
   const handleSubmit = () => {
     recordExamAttempt({
-      hskLevel: 1,
+      hskLevel: examLevel,
       listeningScore: scores.listening,
       readingScore: scores.reading,
       writingScore: scores.writing,
@@ -88,13 +100,36 @@ export default function ExamPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
-      {/* Header */}
-      <div>
-        <p className="text-xs font-semibold text-[#C83E2B]">مقتبس من Chinesimple HSK 1 (النظام الجديد 3.0)</p>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">محاكاة اختبار HSK 1 الجديد</h1>
-        <p className="text-sm text-[#57534E] mt-1">
-          نموذج تدريبي من 3 أقسام (الاستماع، القراءة، والرموز والكتابة) بدرجة كلية 300 ودرجة النجاح 180.
-        </p>
+      {/* Header + Level Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-[#C83E2B]">محاكاة النظام الجديد العالمي (HSK 3.0)</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1C1917] mt-1">
+            محاكاة اختبار HSK {examLevel} الجديد
+          </h1>
+          <p className="text-sm text-[#57534E] mt-1">
+            نموذج تدريبي من 3 أقسام (الاستماع، القراءة، والرموز والكتابة) بدرجة كلية 300 ودرجة النجاح 180.
+          </p>
+        </div>
+
+        <div className="inline-flex p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5] self-start shrink-0">
+          {([1, 2] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => handleSelectLevel(lvl)}
+              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+                examLevel === lvl
+                  ? lvl === 1
+                    ? 'bg-[#C83E2B] text-white shadow-sm'
+                    : 'bg-[#1D4ED8] text-white shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              HSK {lvl}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Phase 1: Intro */}
@@ -112,16 +147,26 @@ export default function ExamPage() {
             </div>
 
             <div className="p-4 rounded-2xl bg-[#E8F4F0]/70 border border-[#1D7A63]/20 text-sm text-[#1C1917]/90 leading-relaxed">
-              في نظام <strong>HSK 3.0 الجديد</strong> أُضيف تقييم الرموز الصينية وترتيب الحركات مبكراً منذ المستوى الأول. يتيح لك هذا الاختبار تجربة الأقسام الثلاثة مع شرح عربي مفصل لكل سؤال بعد التسليم.
+              {examLevel === 1 ? (
+                <>
+                  في نظام <strong>HSK 3.0 الجديد</strong> أُضيف تقييم الرموز الصينية وترتيب الحركات مبكراً منذ المستوى الأول. يتيح لك هذا الاختبار تجربة الأقسام الثلاثة مع شرح عربي مفصل لكل سؤال بعد التسليم.
+                </>
+              ) : (
+                <>
+                  يركّز اختبار <strong>HSK 2</strong> على التواصل اليومي والتراكيب الأساسية: التجارب السابقة (<span className="font-zh">过</span>)، الاستمرارية (<span className="font-zh">正在</span>)، المقارنة (<span className="font-zh">比</span>)، والربط (<span className="font-zh">因为...所以 / 虽然...但是</span>).
+                </>
+              )}
             </div>
 
             <button
               type="button"
               onClick={handleStart}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#C83E2B] text-white font-bold text-base hover:bg-[#A63020] transition-colors inline-flex items-center justify-center gap-2 seal-shadow cursor-pointer"
+              className={`w-full sm:w-auto px-8 py-3.5 rounded-xl text-white font-bold text-base transition-colors inline-flex items-center justify-center gap-2 seal-shadow cursor-pointer ${
+                examLevel === 1 ? 'bg-[#C83E2B] hover:bg-[#A63020]' : 'bg-[#1D4ED8] hover:bg-[#1E40AF]'
+              }`}
             >
               <Play className="h-5 w-5 fill-current" />
-              <span>ابدأ الاختبار التجريبي الآن</span>
+              <span>ابدأ اختبار HSK {examLevel} الآن</span>
             </button>
           </div>
 
@@ -129,7 +174,7 @@ export default function ExamPage() {
             <div className="paper-card p-5 bg-white space-y-3">
               <h2 className="text-base font-bold text-[#1C1917]">سجل محاولاتك السابقة</h2>
               <div className="space-y-2">
-                {data.examAttempts.slice(0, 5).map((att) => (
+                {data.examAttempts.slice(0, 6).map((att) => (
                   <div
                     key={att.id}
                     className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-sm"
@@ -156,10 +201,10 @@ export default function ExamPage() {
           <div className="paper-card p-4 bg-white flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="px-3 py-1 rounded-lg bg-[#FBECE9] text-[#C83E2B] text-xs font-bold">
-                {SECTION_LABELS[currentQuestion.section]}
+                HSK {examLevel} · {SECTION_LABELS[currentQuestion.section]}
               </span>
               <span className="text-xs font-semibold text-[#78716C]">
-                أجبت عن {answeredCount} من {HSK1_EXAM_QUESTIONS.length}
+                أجبت عن {answeredCount} من {questions.length}
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -179,7 +224,7 @@ export default function ExamPage() {
 
           {/* Question Navigator Pills */}
           <div className="flex flex-wrap gap-1.5">
-            {HSK1_EXAM_QUESTIONS.map((q, idx) => {
+            {questions.map((q, idx) => {
               const isCurrent = idx === currentIdx;
               const isDone = Boolean(answers[q.id]);
               return (
@@ -271,7 +316,7 @@ export default function ExamPage() {
               >
                 السابق
               </button>
-              {currentIdx < HSK1_EXAM_QUESTIONS.length - 1 ? (
+              {currentIdx < questions.length - 1 ? (
                 <button
                   type="button"
                   onClick={() => setCurrentIdx((i) => i + 1)}
@@ -307,7 +352,9 @@ export default function ExamPage() {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-[#1C1917]">
-                {scores.passed ? 'مبروك! اجتزت اختبار HSK 1 التجريبي!' : 'محاولة جيدة — استمر في المراجعة!'}
+                {scores.passed
+                  ? `مبروك! اجتزت اختبار HSK ${examLevel} التجريبي!`
+                  : 'محاولة جيدة — استمر في المراجعة!'}
               </h2>
               <p className="text-4xl font-bold mt-2" style={{ color: scores.passed ? '#1D7A63' : '#C83E2B' }}>
                 {scores.total} / 300
@@ -336,14 +383,14 @@ export default function ExamPage() {
               className="px-6 py-3 rounded-xl bg-[#C83E2B] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>إعادة الاختبار</span>
+              <span>إعادة اختبار HSK {examLevel}</span>
             </button>
           </div>
 
           <div className="paper-card p-6 bg-white space-y-4">
             <h3 className="text-lg font-bold text-[#1C1917]">مراجعة الأسئلة والتفسيرات</h3>
             <div className="space-y-3">
-              {HSK1_EXAM_QUESTIONS.map((q, i) => {
+              {questions.map((q, i) => {
                 const userAns = answers[q.id];
                 const isCorrect = userAns === q.correctOptionId;
                 const rightOpt = q.options.find((o) => o.id === q.correctOptionId);

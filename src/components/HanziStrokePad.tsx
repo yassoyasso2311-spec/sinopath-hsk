@@ -75,7 +75,13 @@ export function HanziStrokePad({
   const [charData, setCharData] = useState<HanziCharacterJson | null>(null);
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [currentStrokeNum, setCurrentStrokeNum] = useState(0);
+  const [memoryMode, setMemoryMode] = useState(false);
+  const memoryModeRef = useRef(false);
   const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    memoryModeRef.current = memoryMode;
+  }, [memoryMode]);
 
   useEffect(() => {
     onQuizCompleteRef.current = onQuizComplete;
@@ -138,7 +144,7 @@ export function HanziStrokePad({
       width: size,
       height: size,
       padding: 16,
-      showOutline: true,
+      showOutline: !memoryModeRef.current,
       showCharacter: startMode === 'animate',
       strokeColor: isDark ? '#F5F0E8' : '#1C1917',
       radicalColor: isDark ? '#E85D4A' : '#C83E2B',
@@ -172,6 +178,7 @@ export function HanziStrokePad({
 
     if (startMode === 'quiz') {
       writer.hideCharacter();
+      if (memoryModeRef.current) writer.hideOutline();
       startQuiz(writer);
     } else {
       writer.animateCharacter();
@@ -197,6 +204,7 @@ export function HanziStrokePad({
     const writer = writerRef.current;
     if (!writer) return;
     writer.cancelQuiz();
+    writer.showOutline();
     writer.showCharacter();
     writer.animateCharacter();
   };
@@ -220,7 +228,21 @@ export function HanziStrokePad({
     const writer = writerRef.current;
     if (!writer) return;
     writer.hideCharacter();
+    if (memoryMode) writer.hideOutline();
+    else writer.showOutline();
     startQuiz(writer);
+  };
+
+  const handleToggleMemoryMode = () => {
+    setMemoryMode((prev) => {
+      const next = !prev;
+      const writer = writerRef.current;
+      if (writer && mode === 'quiz') {
+        if (next) writer.hideOutline();
+        else writer.showOutline();
+      }
+      return next;
+    });
   };
 
   const handleHint = () => {
@@ -343,6 +365,19 @@ export function HanziStrokePad({
 
         {mode === 'quiz' && (
           <>
+            <button
+              type="button"
+              onClick={handleToggleMemoryMode}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                memoryMode
+                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                  : 'bg-[#FAF7F2] text-[#57534E] border-[#E7E0D5] hover:border-[#C83E2B]'
+              }`}
+              title="إخفاء الخطوط الإرشادية لرسم الرمز من الذاكرة"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{memoryMode ? 'وضع الذاكرة: مفعّل ✓' : 'وضع الذاكرة (إخفاء الخطوط)'}</span>
+            </button>
             <button
               type="button"
               onClick={handleHint}

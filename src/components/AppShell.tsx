@@ -30,6 +30,7 @@ import { useFocus } from '@/lib/focus';
 import { useTheme } from '@/lib/theme';
 import { BrandLogo } from '@/components/BrandLogo';
 import { FloatingPomodoroBar } from '@/components/FloatingPomodoroBar';
+import { PwaRegistrar } from '@/components/PwaRegistrar';
 
 const UTILITY_SECTIONS = [
   { href: '/', label: 'التهيئة والتركيز', shortLabel: 'التركيز', icon: Target },
@@ -224,6 +225,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2]">
+      <PwaRegistrar />
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 h-16 bg-[#FAF7F2]/92 backdrop-blur-md border-b border-[#E7E0D5]">
         <div className="max-w-[1440px] mx-auto h-full px-2.5 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3">
@@ -446,7 +448,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-14">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 pb-36 lg:pb-24">
           {children}
         </main>
       </div>

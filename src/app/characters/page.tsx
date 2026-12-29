@@ -4,7 +4,6 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   CheckCircle2,
-  ExternalLink,
   Flame,
   Gamepad2,
   GitBranch,
@@ -24,7 +23,7 @@ import {
   PICTOGRAPH_CHARACTERS,
   STROKE_ORDER_RULES_AR,
 } from '@/data/characters';
-import { ALAA_CHANNEL_URL, ALAA_CHAR_VIDEOS } from '@/data/lessons-enrichment';
+import { ALAA_CHAR_VIDEOS } from '@/data/lessons-enrichment';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
@@ -618,33 +617,24 @@ function CharactersStudioInner() {
         </div>
       )}
 
-      {/* Alaa Hussein Character Writing Video Lessons */}
+      {/* Character Writing Video Lessons */}
       <div className="paper-card p-5 sm:p-6 bg-white space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#1C1917]">
-              دروس كتابة الرموز الصينية بالفيديو — أ. آلاء حسين (هنذاكر صيني)
+              دروس كتابة الرموز الصينية بالفيديو — شرح متعمق لأساتذة مصريين متخصصين
             </h2>
             <p className="text-xs text-[#78716C] mt-0.5">
               اضغط على أي رمز لمشاهدة شرح أصله وطريقة كتابته بالعربية.
             </p>
           </div>
-          <a
-            href={ALAA_CHANNEL_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1 hover:underline"
-          >
-            <span>قناة هنذاكر صيني</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
         </div>
 
         {activeVideoId && ALAA_CHAR_VIDEOS.some((v) => v.youtubeId === activeVideoId) && (
           <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#E7E0D5]">
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${activeVideoId}?rel=0&hl=ar&autoplay=1`}
-              title="كورس كتابة الرموز الصينية — هنذاكر صيني"
+              title="دروس كتابة الرموز المصورة — داو سينو"
               className="w-full h-full"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen

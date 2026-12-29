@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   CheckCircle2,
   Gamepad2,
@@ -10,6 +11,7 @@ import {
   RotateCcw,
   Sparkles,
   Trash2,
+  Turtle,
   Volume2,
 } from 'lucide-react';
 import { HSK1_VOCAB, MEASURE_WORD_EXERCISES } from '@/data/hsk1-vocab';
@@ -84,7 +86,11 @@ export default function FlashcardsPage() {
     };
   }, [data.srsCards, nowMs, todayPrefix, extraNewBatch]);
 
+  const isSentenceDeck = deckMode === 'sentences';
+  const activeSentences = isSentenceDeck ? data.savedSentences : [];
+
   const activeDeckWords = useMemo(() => {
+    if (deckMode === 'sentences') return [];
     if (deckMode === 'saved') {
       const words = data.savedWords.map((id) => ALL_VOCAB_BY_ID[id]).filter(Boolean);
       return words.length > 0 ? words : HSK1_VOCAB.slice(0, 12);
@@ -122,9 +128,21 @@ export default function FlashcardsPage() {
 
   const currentCard =
     activeDeckWords.length > 0 ? activeDeckWords[cardIdx % activeDeckWords.length] : null;
+  const currentSentence =
+    activeSentences.length > 0 ? activeSentences[cardIdx % activeSentences.length] : null;
 
   const handleRate = useCallback(
     (rating: SrsRating) => {
+      if (isSentenceDeck) {
+        if (!currentSentence) return;
+        reviewSrsWord(`sent:${currentSentence.id}`, rating);
+        if (rating === 'good' || rating === 'easy') playSuccessChime();
+        else playErrorBump();
+        setFlipped(false);
+        setCardIdx((i) => i + 1);
+        setNowMs(Date.now());
+        return;
+      }
       if (!currentCard) return;
       reviewSrsWord(currentCard.id, rating);
       if (rating === 'good' || rating === 'easy') playSuccessChime();
@@ -138,12 +156,12 @@ export default function FlashcardsPage() {
       }
       setNowMs(Date.now());
     },
-    [currentCard, reviewSrsWord, deckMode, activeDeckWords.length]
+    [isSentenceDeck, currentSentence, currentCard, reviewSrsWord, deckMode, activeDeckWords.length]
   );
 
   // Keyboard shortcuts: Space to flip, 1-4 to rate Anki-style
   useEffect(() => {
-    if (tab !== 'srs' || !currentCard) return;
+    if (tab !== 'srs' || (!currentCard && !currentSentence)) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName ?? '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -162,7 +180,7 @@ export default function FlashcardsPage() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [tab, currentCard, handleRate]);
+  }, [tab, currentCard, currentSentence, handleRate]);
 
   // Matching pairs slice
   const matchPairs = useMemo(() => {
@@ -264,6 +282,7 @@ export default function FlashcardsPage() {
             {[
               { id: 'due', label: 'المستحقة اليوم' },
               { id: 'saved', label: `المحفوظة (${hydrated ? data.savedWords.length : 0})` },
+              { id: 'sentences', label: `الجمل المحفوظة (${hydrated ? data.savedSentences.length : 0})` },
               { id: 'hsk1', label: `كل HSK 1 (${HSK1_VOCAB.length})` },
               { id: 'hsk2', label: `HSK 2 (${HSK2_VOCAB.length})` },
               ...data.customDecks.map((d) => ({ id: d.id, label: d.title })),
@@ -287,7 +306,131 @@ export default function FlashcardsPage() {
             ))}
           </div>
 
-          {activeDeckWords.length === 0 ? (
+          {isSentenceDeck ? (
+            !currentSentence ? (
+              <div className="max-w-xl mx-auto paper-card p-8 bg-white text-center space-y-4">
+                <div className="mx-auto h-14 w-14 rounded-2xl bg-[#FBF2E6] text-[#B45309] flex items-center justify-center">
+                  <Layers className="h-8 w-8" />
+                </div>
+                <h2 className="text-xl font-bold text-[#1C1917]">لا توجد جمل محفوظة بعد</h2>
+                <p className="text-sm text-[#57534E]">
+                  اضغط على أيقونة الحفظ (Bookmark) بجانب أي جملة داخل الدروس اليومية أو كتب القراءة المتدرجة لإضافتها إلى مراجعة التكرار المتباعد (Sentence Mining).
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/hsk1"
+                    className="px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-bold hover:bg-[#A63020]"
+                  >
+                    استعراض HSK 1 وكتاب القراءة
+                  </Link>
+                  <Link
+                    href="/hsk2"
+                    className="px-5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#1C1917] text-sm font-bold hover:border-[#1D4ED8]"
+                  >
+                    تصفّح HSK 2
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="max-w-xl mx-auto space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#78716C] px-1">
+                  <span>
+                    جملة {(cardIdx % activeSentences.length) + 1} من {activeSentences.length}
+                  </span>
+                  <span className="hidden sm:inline-flex items-center gap-1">
+                    <Keyboard className="h-3.5 w-3.5" />
+                    <span>Space: اقلب البطاقة · 1–4: تقييم</span>
+                  </span>
+                </div>
+
+                <div
+                  className="perspective-1000 h-64 sm:h-[268px] cursor-pointer select-none"
+                  onClick={() => setFlipped((f) => !f)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setFlipped((f) => !f);
+                  }}
+                >
+                  <div className={`relative w-full h-full transform-style-3d ${flipped ? 'rotate-y-180' : ''}`}>
+                    {/* Front */}
+                    <div className="absolute inset-0 backface-hidden paper-card bg-white p-6 flex flex-col items-center justify-center gap-4 text-center">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#FAF7F2] border border-[#E7E0D5] text-xs font-semibold text-[#78716C]">
+                        HSK {currentSentence.hskLevel} · {currentSentence.sourceAr}
+                      </span>
+                      <p dir="ltr" className="font-zh text-2xl sm:text-3xl font-bold text-[#1C1917] leading-relaxed">
+                        {currentSentence.hanzi}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            speakChinese(currentSentence.hanzi);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-[#FBECE9] text-[#C83E2B] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#C83E2B] hover:text-white cursor-pointer"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                          <span>استماع</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            speakChinese(currentSentence.hanzi, { slow: true });
+                          }}
+                          className="px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Turtle className="h-4 w-4" />
+                          <span>بطيء</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Back */}
+                    <div className="absolute inset-0 backface-hidden rotate-y-180 paper-card bg-[#FFFDF9] border-[#1D7A63]/35 p-6 flex flex-col items-center justify-center gap-3 text-center">
+                      <p dir="ltr" className="font-zh text-xl sm:text-2xl font-bold text-[#1C1917]">
+                        {currentSentence.hanzi}
+                      </p>
+                      <p dir="ltr" className="text-base font-bold text-[#C83E2B]">
+                        {currentSentence.pinyin}
+                      </p>
+                      <p className="text-lg font-bold text-[#1D7A63]">
+                        {currentSentence.arabic}
+                      </p>
+                      <span className="text-[11px] text-[#78716C]">{currentSentence.sourceAr}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Anki SM-2 Rating Controls */}
+                <div className="grid grid-cols-4 gap-2.5">
+                  {([
+                    { id: 'again', label: 'أعد (1)', cls: 'bg-[#FBECE9] text-[#C83E2B]' },
+                    { id: 'hard', label: 'صعب (2)', cls: 'bg-[#FBF2E6] text-[#B45309]' },
+                    { id: 'good', label: 'جيد (3)', cls: 'bg-[#E8F4F0] text-[#1D7A63]' },
+                    { id: 'easy', label: 'سهل (4)', cls: 'bg-[#DBEAFE] text-[#1D4ED8]' },
+                  ] as const).map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => handleRate(r.id)}
+                      className={`py-3 px-2 rounded-2xl border border-[#E7E0D5] transition-all hover:scale-[1.02] cursor-pointer text-center ${r.cls}`}
+                    >
+                      <p className="text-sm font-bold">{r.label}</p>
+                      <p className="text-[10px] opacity-85 mt-0.5 font-semibold">
+                        {formatNextIntervalAr(
+                          data.srsCards[`sent:${currentSentence.id}`],
+                          `sent:${currentSentence.id}`,
+                          r.id
+                        )}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          ) : activeDeckWords.length === 0 ? (
             <div className="max-w-xl mx-auto paper-card p-8 bg-white text-center space-y-4">
               <div className="mx-auto h-14 w-14 rounded-2xl bg-[#E8F4F0] text-[#1D7A63] flex items-center justify-center">
                 <CheckCircle2 className="h-8 w-8" />

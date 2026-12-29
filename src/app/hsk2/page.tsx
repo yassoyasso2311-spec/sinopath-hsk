@@ -264,13 +264,13 @@ export default function Hsk2Page() {
         />
       )}
 
-      {/* TAB 3: Complete Official HSK 2 Syllabus (772 words / 300 chars / 81 grammar) */}
+      {/* TAB 3: Complete Official HSK 2 Syllabus (772 words / 300 chars / 82 grammar) */}
       {tab === 'syllabus' && (
         <OfficialSyllabusExplorer
           levelKey="2"
           grammarVideoId="lfZmDXl3KqU"
           grammarVideoTitle="شرح كل قواعد المستوى الثاني HSK 2 بالعربي"
-          grammarVideoChannel="صيني عمرو النجار"
+          grammarVideoChannel="أساتذة مصريون متخصصون في اللغة الصينية"
         />
       )}
 
@@ -279,7 +279,7 @@ export default function Hsk2Page() {
         <div className="space-y-1">
           <h2 className="text-base font-bold text-[#1C1917]">تريد استكشاف المستويات التالية (HSK 3 حتى HSK 9)؟</h2>
           <p className="text-xs text-[#57534E]">
-            افتح الخريطة العامة المستقلة للاطلاع على كامل المعايير العالمية (11,092 كلمة · 3,000 رمز · 572 قاعدة).
+            افتح الخريطة العامة المستقلة للاطلاع على كامل المعايير العالمية (11,092 كلمة · 3,000 رمز · 573 قاعدة).
           </p>
         </div>
         <Link

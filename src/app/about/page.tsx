@@ -5,7 +5,6 @@ import {
   BookOpen,
   CheckCircle2,
   Code2,
-  ExternalLink,
   GitBranch,
   GraduationCap,
   Layers,
@@ -15,12 +14,11 @@ import {
   Target,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
-import { ALAA_CHANNEL_URL } from '@/data/lessons-enrichment';
 
 export const metadata = {
   title: 'عن الموقع ومنهجية العمل — داو سينو DaoSino',
   description:
-    'تعرف على قصة منصة داو سينو (DaoSino)، المطوّر، البنية الهندسية الآمنة، المصادر العلمية الرسمية (HSK 3.0 GF0025-2021 وقناة هنذاكر صيني)، وخريطة الطريق للتحديثات القادمة.',
+    'تعرف على قصة منصة داو سينو (DaoSino)، المطوّر، البنية الهندسية الآمنة، المصادر العلمية الرسمية (HSK 3.0 GF0025-2021 ودروس منهجية مصورة بشرح متعمق لأساتذة مصريين متخصصين في اللغة الصينية)، وخريطة الطريق للتحديثات القادمة.',
 };
 
 export default function AboutPage() {
@@ -95,7 +93,7 @@ export default function AboutPage() {
               </span>
             </div>
             <p className="text-xs text-[#57534E] leading-relaxed">
-              يغطي المرجع الرسمي المدمج في المنصة كامل مستويات HSK 1–9 (<strong>11,092</strong> كلمة · <strong>3,000</strong> رمز · <strong>572+</strong> قاعدة رسمية). وفي المستوى الأول نلتزم بدقة بـ <strong>500 كلمة، 300 رمز، و48 قاعدة</strong> موزّعة على 25 يوماً تعليمياً، مع توضيح الفارق بشفافية مقارنةً بدليل الاختبار التطبيقي (<span dir="ltr">CTI 2025/2026</span>).
+              يغطي المرجع الرسمي المدمج في المنصة كامل مستويات HSK 1–9 (<strong>11,092</strong> كلمة · <strong>3,000</strong> رمز · <strong>573</strong> قاعدة رسمية). وفي المستوى الأول نلتزم بدقة بـ <strong>500 كلمة، 300 رمز، و48 قاعدة</strong> موزّعة على 25 يوماً تعليمياً، مع توضيح الفارق بشفافية مقارنةً بدليل الاختبار التطبيقي (<span dir="ltr">CTI 2025/2026</span>).
             </p>
           </div>
 
@@ -103,20 +101,11 @@ export default function AboutPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#1C1917] inline-flex items-center gap-1.5">
                 <PlayCircle className="h-4 w-4 text-[#C83E2B]" />
-                <span>٢. الشرح المرئي العربي — قناة هنذاكر صيني (أ. آلاء حسين)</span>
+                <span>٢. الشرح المرئي العربي — دروس منهجية مصورة بشرح متعمق لأساتذة مصريين متخصصين في اللغة الصينية</span>
               </h3>
-              <a
-                href={ALAA_CHANNEL_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1 hover:underline"
-              >
-                <span>زيارة القناة</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
             </div>
             <p className="text-xs text-[#57534E] leading-relaxed">
-              دُمجت 45 حلقة موثّقة (مُتحقَّق من توفرها عبر <span dir="ltr">YouTube oEmbed</span>) تشمل سلاسل قواعد HSK 1، ومحادثات HSK 1 و HSK 2، وكورس الصوتيات (Pinyin)، ودروس كتابة الرموز، مع حفظ كامل الحقوق للمعلمة وقناتها عبر مشغّل YouTube الرسمي الخالي من التتبع (<span dir="ltr">youtube-nocookie</span>).
+              دُمجت 45 حلقة منهجية مصوّرة بشرح متعمق لأساتذة مصريين متخصصين في اللغة الصينية، تشمل قواعد HSK 1 ومحادثات HSK 1 و HSK 2 وكورس الصوتيات (Pinyin) ودروس كتابة الرموز، عبر مشغّل YouTube الخالي من التتبع (<span dir="ltr">youtube-nocookie</span>).
             </p>
           </div>
 
@@ -155,12 +144,12 @@ export default function AboutPage() {
               <span>الإصدار الحالي (مُتاح الآن)</span>
             </span>
             <ul className="text-xs text-[#1C1917] space-y-1.5 leading-relaxed list-disc list-inside">
-              <li>كامل HSK 1 (500 كلمة · 300 رمز · 48 قاعدة)</li>
-              <li>أساسيات HSK 2 (12 يوماً تفاعلياً)</li>
-              <li>فيديوهات أ. آلاء حسين + مختبر الموجات الصوتية</li>
-              <li>شجرة عائلات الرموز ودليل الحركات ودقة الرسم</li>
-              <li>بومودورو متكيّف + عمق التركيز + الوضع الليلي</li>
-              <li>بطاقات Anki SRS ومزامنة Google والبريد</li>
+              <li>كامل HSK 1 (500 كلمة · 300 رمز · 48 قاعدة) + أساسيات HSK 2</li>
+              <li>دروس منهجية مصورة بشرح متعمق لأساتذة مصريين متخصصين + مختبر الموجات الصوتية</li>
+              <li>محاكاة اختباري HSK 1 و HSK 2 + المعجم الرسمي الشامل (11,092 كلمة)</li>
+              <li>بوابات إتقان فعلية + وضع الذاكرة للرسم + حفظ الجمل (Sentence Mining)</li>
+              <li>بومودورو متكيّف + عمق التركيز + الوضع الليلي + بطاقات Anki SRS</li>
+              <li>وضع العمل دون إنترنت (PWA) وتصدير تقارير التقدم (CSV/PDF)</li>
             </ul>
           </div>
 
@@ -170,10 +159,10 @@ export default function AboutPage() {
               <span>التحديث القادم (المرحلة ٢)</span>
             </span>
             <ul className="text-xs text-[#1C1917] space-y-1.5 leading-relaxed list-disc list-inside">
-              <li>إكمال الدروس اليومية لـ 772 كلمة في HSK 2</li>
-              <li>إطلاق مسار HSK 3 التفاعلي بالكامل</li>
-              <li>تطبيق ويب تقدّمي (PWA) للعمل الكامل دون إنترنت</li>
-              <li>تصدير تقارير ساعات المذاكرة وعمق التركيز (PDF/CSV)</li>
+              <li>إكمال الدروس اليومية لـ 772 كلمة في HSK 2 بالكامل</li>
+              <li>إطلاق مساري HSK 3 و HSK 4 التفاعليين بالكامل</li>
+              <li>حزم صوتيات بشرية مسجّلة في الاستوديو + تقييم نطق عصبي دقيق</li>
+              <li>محادثة ذكية مفتوحة بالذكاء الاصطناعي (AI Role-Play)</li>
             </ul>
           </div>
 
@@ -182,9 +171,9 @@ export default function AboutPage() {
               <span>الرؤية المستقبلية (المرحلة ٣)</span>
             </span>
             <ul className="text-xs text-[#1C1917] space-y-1.5 leading-relaxed list-disc list-inside">
-              <li>توسيع الدروس اليومية لمستويات HSK 4 حتى HSK 9</li>
-              <li>مكتبة قصص وكتب صوتية متدرجة لكل مستوى</li>
-              <li>مختبر محادثة تفاعلي ذكي وتصحيح نطق متقدّم</li>
+              <li>توسيع الدروس اليومية لمستويات HSK 5 حتى HSK 9</li>
+              <li>مكتبة قصص وكتب صوتية متدرجة متزامنة كلمة بكلمة</li>
+              <li>إشعارات ذكية لمراجعات SM-2 اليومية على الجوال</li>
               <li>تحديات تركيز أسبوعية هادئة للمتعلمين العرب</li>
             </ul>
           </div>

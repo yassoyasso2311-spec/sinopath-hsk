@@ -10,12 +10,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Download,
   Info,
   Maximize2,
   Minimize2,
   Pause,
   Play,
   Plus,
+  Printer,
   Quote,
   RefreshCw,
   RotateCcw,
@@ -37,6 +39,7 @@ import {
   type PomodoroPresetId,
 } from '@/lib/focus';
 import { speakChinese } from '@/lib/audio';
+import { downloadProgressCsv, printProgressReport } from '@/lib/export-report';
 import { ToneText } from '@/components/ToneText';
 import { PartTabsBar } from '@/components/PartTabsBar';
 
@@ -735,17 +738,35 @@ export default function FocusHubPage() {
             </div>
           </div>
 
-          {/* Quick Manual Log Bar */}
+          {/* Quick Manual Log & Export Bar */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setShowManualLog((v) => !v)}
-                className="px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] hover:border-[#C83E2B] text-xs font-bold text-[#1C1917] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="h-4 w-4 text-[#C83E2B]" />
-                <span>تسجيل وقت مذاكرة يدوي لليوم المحدد</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowManualLog((v) => !v)}
+                  className="px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] hover:border-[#C83E2B] text-xs font-bold text-[#1C1917] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 text-[#C83E2B]" />
+                  <span>تسجيل وقت مذاكرة يدوي لليوم المحدد</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadProgressCsv(data)}
+                  className="px-3 py-2 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/30 text-xs font-bold text-[#1D7A63] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#1D7A63] hover:text-white transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>تصدير CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => printProgressReport(data)}
+                  className="px-3 py-2 rounded-xl bg-[#FBF2E6] border border-[#D9822B]/30 text-xs font-bold text-[#B45309] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#D9822B] hover:text-white transition-colors"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>تقرير للطباعة / PDF</span>
+                </button>
+              </div>
               {logSavedMsg && <span className="text-xs font-bold text-[#1D7A63]">{logSavedMsg}</span>}
             </div>
 

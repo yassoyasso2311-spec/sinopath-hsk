@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bookmark,
+  BookmarkCheck,
   BookOpen,
   CheckCircle2,
   Eye,
@@ -24,7 +26,7 @@ interface LevelBookReaderProps {
 }
 
 export function LevelBookReader({ bookTitleAr, bookTitleZh, chapters }: LevelBookReaderProps) {
-  const { data, hydrated, toggleChapterComplete } = useLearning();
+  const { data, hydrated, toggleChapterComplete, toggleSavedSentence } = useLearning();
   const { openByHanzi } = usePlecoPopup();
 
   const [chapterIdx, setChapterIdx] = useState(0);
@@ -214,6 +216,34 @@ export function LevelBookReader({ bookTitleAr, bookTitleZh, chapters }: LevelBoo
                   >
                     <Turtle className="h-3.5 w-3.5" />
                   </button>
+                  {(() => {
+                    const sentId = `${chapter.id}-l${i}`;
+                    const isSaved = hydrated && data.savedSentences.some((s) => s.id === sentId);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleSavedSentence({
+                            id: sentId,
+                            hanzi: line.hanzi,
+                            pinyin: line.pinyin,
+                            arabic: line.arabic,
+                            sourceAr: `${bookTitleAr} · الفصل ${chapter.number}`,
+                            hskLevel: chapter.level,
+                          })
+                        }
+                        className={`h-8 w-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors ${
+                          isSaved
+                            ? 'bg-[#E8F4F0] text-[#1D7A63] border-[#1D7A63]/35'
+                            : 'bg-[#FAF7F2] text-[#78716C] border-[#E7E0D5] hover:border-[#1D7A63]'
+                        }`}
+                        aria-label="حفظ الجملة للبطاقات"
+                        title={isSaved ? 'محفوظة في البطاقات الذكية' : 'حفظ الجملة للبطاقات الذكية'}
+                      >
+                        {isSaved ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             );

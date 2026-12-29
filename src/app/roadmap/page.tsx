@@ -17,9 +17,24 @@ import { useLearning } from '@/lib/store';
 import { PartTabsBar } from '@/components/PartTabsBar';
 
 const STAGES = [
-  { id: 'elementary' as const, titleAr: 'المرحلة الابتدائية (HSK 1–3)', descAr: 'التأسيس الصوتي والكتابي والتواصل اليومي المستقل — 2,245 كلمة و900 رمز.' },
-  { id: 'intermediate' as const, titleAr: 'المرحلة المتوسطة (HSK 4–6)', descAr: 'الدراسة الجامعية والعمل المهني وفهم الإعلام الصيني — حتى 5,456 كلمة و1,800 رمز.' },
-  { id: 'advanced' as const, titleAr: 'المرحلة المتقدمة (HSK 7–9)', descAr: 'الإتقان الأكاديمي والترجمة التحريرية والفورية — 11,092 كلمة و3,000 رمز.' },
+  {
+    id: 'elementary' as const,
+    titleAr: 'المرحلة الابتدائية (HSK 1–3)',
+    descGfAr: 'التأسيس الصوتي والكتابي والتواصل اليومي المستقل — 2,245 كلمة و900 رمز و211 قاعدة.',
+    descCtiAr: 'التأسيس الصوتي والكتابي والتواصل اليومي المستقل — 1,000 كلمة و655 رمزاً و244 قاعدة (دليل CTI).',
+  },
+  {
+    id: 'intermediate' as const,
+    titleAr: 'المرحلة المتوسطة (HSK 4–6)',
+    descGfAr: 'الدراسة الجامعية والعمل المهني وفهم الإعلام الصيني — حتى 5,456 كلمة و1,800 رمز و425 قاعدة.',
+    descCtiAr: 'الدراسة الجامعية والعمل المهني وفهم الإعلام الصيني — حتى 5,400 كلمة و1,940 رمزاً و470 قاعدة (دليل CTI).',
+  },
+  {
+    id: 'advanced' as const,
+    titleAr: 'المرحلة المتقدمة (HSK 7–9)',
+    descGfAr: 'الإتقان الأكاديمي والترجمة التحريرية والفورية — 11,092 كلمة و3,000 رمز و573 قاعدة.',
+    descCtiAr: 'الإتقان الأكاديمي والترجمة التحريرية والفورية — 11,000 كلمة و3,088 رمزاً و593 قاعدة (دليل CTI).',
+  },
 ];
 
 export default function GlobalRoadmapPage() {
@@ -42,7 +57,7 @@ export default function GlobalRoadmapPage() {
 
   const totalWordsTarget = standardMode === 'gf2021' ? 11092 : 11000;
   const totalCharsTarget = standardMode === 'gf2021' ? 3000 : 3088;
-  const totalGrammarTarget = standardMode === 'gf2021' ? 572 : 593;
+  const totalGrammarTarget = standardMode === 'gf2021' ? 573 : 593;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 animate-fade-in">
@@ -128,7 +143,9 @@ export default function GlobalRoadmapPage() {
             <section key={stage.id} className="paper-card p-5 sm:p-6 bg-white space-y-4">
               <div className="border-b border-[#E7E0D5] pb-3">
                 <h2 className="text-lg font-bold text-[#1C1917]">{stage.titleAr}</h2>
-                <p className="text-xs text-[#78716C] mt-0.5">{stage.descAr}</p>
+                <p className="text-xs text-[#78716C] mt-0.5">
+                  {standardMode === 'gf2021' ? stage.descGfAr : stage.descCtiAr}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -81,6 +81,69 @@ function getIdealToneY(tone: ToneNumber, t: number): number {
   }
 }
 
+function computeToneMatchScore(
+  tone: ToneNumber,
+  points: SamplePoint[]
+): { score: number; feedbackAr: string } | null {
+  const voiced = points.filter((p): p is { rms: number; pitchNorm: number } => p.pitchNorm !== null);
+  if (voiced.length < 4) return null;
+
+  const n = voiced.length;
+  let maeSum = 0;
+  for (let i = 0; i < n; i += 1) {
+    const t = i / Math.max(1, n - 1);
+    maeSum += Math.abs(voiced[i].pitchNorm - getIdealToneY(tone, t));
+  }
+  const mae = maeSum / n;
+  let score = Math.max(0, Math.min(100, Math.round((1 - mae * 1.65) * 100)));
+
+  const start = voiced[0].pitchNorm;
+  const end = voiced[n - 1].pitchNorm;
+  const midSlice = voiced.slice(Math.floor(n * 0.25), Math.max(Math.floor(n * 0.25) + 1, Math.ceil(n * 0.65)));
+  const minMid = Math.min(...midSlice.map((p) => p.pitchNorm));
+  const delta = end - start;
+
+  let feedbackAr = '';
+  if (tone === 1) {
+    const spread = Math.max(...voiced.map((p) => p.pitchNorm)) - Math.min(...voiced.map((p) => p.pitchNorm));
+    if (spread <= 0.24) {
+      score = Math.min(100, score + 10);
+      feedbackAr = 'ممتاز! حافظت على طبقة صوت عالية ومستوية (5→5).';
+    } else {
+      feedbackAr = 'حاول تثبيت طبقة صوتك في مستوى واحد مرتفع دون هبوط أو صعود.';
+    }
+  } else if (tone === 2) {
+    if (delta >= 0.16) {
+      score = Math.min(100, score + 10);
+      feedbackAr = 'أحسنت! اتجاه الصوت صاعد بوضوح كما في النغمة الثانية (3→5).';
+    } else {
+      feedbackAr = 'اجعل النطق يصعد تدريجياً نحو الأعلى في نهاية المقطع (مثل صوت التساؤل).';
+    }
+  } else if (tone === 3) {
+    const dips = start - minMid >= 0.08;
+    const rises = end - minMid >= 0.08;
+    if (dips && rises) {
+      score = Math.min(100, score + 12);
+      feedbackAr = 'رائع! نفّذت الانخفاض ثم الصعود لنغمة (2→1→4) بوضوح.';
+    } else if (dips) {
+      feedbackAr = 'انخفاض جيد — جرّب رفع الصوت قليلاً في نهاية المقطع لإكمال الانحناءة.';
+    } else {
+      feedbackAr = 'ابدأ بخفض الصوت للأسفل في منتصف المقطع ثم اصعد به برفق.';
+    }
+  } else if (tone === 4) {
+    if (delta <= -0.18) {
+      score = Math.min(100, score + 10);
+      feedbackAr = 'إتقان واضح! هبوط سريع وحاسم للنغمة الرابعة (5→1).';
+    } else {
+      feedbackAr = 'ابدأ من طبقة مرتفعة واهبط بالصوت بسرعة وحزم إلى الأسفل.';
+    }
+  } else {
+    feedbackAr = 'نغمة خفيفة وقصيرة — اجعلها ناعمة ومسترخية دون تشديد.';
+  }
+
+  return { score, feedbackAr };
+}
+
 export function ToneWaveformStudio({
   tone,
   syllableBase,
@@ -105,6 +168,7 @@ export function ToneWaveformStudio({
   const [isDark, setIsDark] = useState(false);
   const [isPlayingUser, setIsPlayingUser] = useState(false);
   const [hasSamples, setHasSamples] = useState(false);
+  const [toneMatch, setToneMatch] = useState<{ score: number; feedbackAr: string } | null>(null);
   const recordStartRef = useRef<number>(0);
 
   useEffect(() => {
@@ -212,24 +276,20 @@ export function ToneWaveformStudio({
           });
           ctx.stroke();
         }
-      } else {
-        // Placeholder hint when empty
-        ctx.fillStyle = isDark ? '#9E968B' : '#78716C';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('اضغط "سجّل صوتك" لظهور موجتك الصوتية مقارنةً بالنغمة الأصلية', w / 2, h - 14);
-        ctx.textAlign = 'start';
       }
     },
     [isDark, tone, toneMeta.color]
   );
 
-  // Redraw canvas whenever tone, dark mode, or recorded samples change
+  // Redraw canvas and recompute tone accuracy whenever tone, dark mode, or recorded samples change
   useEffect(() => {
     if (!isRecording) {
       drawComparisonCanvas(samplesRef.current);
+      queueMicrotask(() => {
+        setToneMatch(samplesRef.current.length > 0 ? computeToneMatchScore(tone, samplesRef.current) : null);
+      });
     }
-  }, [drawComparisonCanvas, isRecording, hasSamples]);
+  }, [drawComparisonCanvas, isRecording, hasSamples, tone]);
 
   const stopTracksAndAudio = useCallback(() => {
     if (rafRef.current !== null) {
@@ -423,9 +483,42 @@ export function ToneWaveformStudio({
       </div>
 
       {/* Live / Comparison Canvas */}
-      <div className="rounded-2xl overflow-hidden border border-[#E7E0D5] bg-[#FFFDF9]">
+      <div className="relative rounded-2xl overflow-hidden border border-[#E7E0D5] bg-[#FFFDF9]">
         <canvas ref={canvasRef} width={720} height={170} className="w-full h-[155px] sm:h-[175px] block" />
+        {!isRecording && !hasSamples && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center px-3">
+            <span className="px-3 py-1 rounded-full bg-[#FAF7F2]/90 border border-[#E7E0D5] text-[11px] font-semibold text-[#57534E] text-center">
+              اضغط «سجّل صوتك للمقارنة» لظهور موجتك الصوتية مقارنةً بالنغمة الأصلية
+            </span>
+          </div>
+        )}
       </div>
+
+      {/* Automatic F0 Tone Match Score */}
+      {toneMatch && !isRecording && (
+        <div
+          className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+            toneMatch.score >= 75
+              ? 'bg-[#E8F4F0]/65 border-[#1D7A63]/30'
+              : toneMatch.score >= 50
+              ? 'bg-[#FBF2E6]/70 border-[#D9822B]/30'
+              : 'bg-[#FBECE9]/70 border-[#C83E2B]/30'
+          }`}
+        >
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-xs font-bold text-[#1C1917]">تحليل دقة النغمة تلقائياً (F0 Pitch Match)</p>
+            <p className="text-xs text-[#57534E]">{toneMatch.feedbackAr}</p>
+          </div>
+          <span
+            className="text-2xl font-bold tabular-nums shrink-0"
+            style={{
+              color: toneMatch.score >= 75 ? '#1D7A63' : toneMatch.score >= 50 ? '#B45309' : '#C83E2B',
+            }}
+          >
+            {toneMatch.score}%
+          </span>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2.5">
