@@ -148,9 +148,11 @@ export function PlecoPopupProvider({ children }: { children: React.ReactNode }) 
               <div className="mt-4 space-y-3.5">
                 <div>
                   <p className="text-xl font-bold text-[#1C1917]">{target.word.arabic}</p>
-                  <p dir="ltr" className="text-sm text-[#78716C] text-right mt-0.5">
-                    {target.word.english}
-                  </p>
+                  {target.word.english && target.word.english.trim() !== target.word.arabic.trim() && (
+                    <p dir="ltr" className="text-sm text-[#78716C] text-right mt-0.5">
+                      {target.word.english}
+                    </p>
+                  )}
                 </div>
 
                 {target.word.measureWord && (

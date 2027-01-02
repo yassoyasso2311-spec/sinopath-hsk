@@ -1,5 +1,6 @@
 import type {
   GrammarDrill,
+  GrammarNote,
   Lesson,
   LessonExercise,
   SentenceExample,
@@ -259,6 +260,7 @@ function buildDrills(
   allWords: SyllabusWord[],
   unitFeatured: SentenceExample[],
   dayGrammar: SyllabusGrammarItem[],
+  unitGrammarNote: GrammarNote,
   seed: number
 ): GrammarDrill[] {
   const drills: GrammarDrill[] = [];
@@ -323,18 +325,27 @@ function buildDrills(
     explanationAr: `الترتيب الصحيح: ${s0.hanzi} (${s0.pinyin}).`,
   });
 
-  // 4. Spot error / sentence comprehension
+  // 4. Spot error using real unit grammar mistake (mistakeWrong / mistakeRight)
+  const wrongZh = unitGrammarNote.mistakeWrong ?? `${s1.hanzi.slice(1)}${s1.hanzi.slice(0, 1)}`;
+  const rightZh = unitGrammarNote.mistakeRight ?? s1.hanzi;
+  const rightFirst = seed % 2 === 1;
+  const spotOptions = rightFirst
+    ? [
+        { id: 'a', label: rightZh },
+        { id: 'b', label: wrongZh },
+      ]
+    : [
+        { id: 'a', label: wrongZh },
+        { id: 'b', label: rightZh },
+      ];
   drills.push({
     id: `${lessonId}-dr4`,
     kind: 'spot_error',
-    promptAr: 'أي الجملتين التاليتين هي الصياغة النموذجية السليمة؟',
-    wrongSentenceZh: s1.hanzi,
-    options: [
-      { id: 'a', label: s1.hanzi, sub: s1.arabic },
-      { id: 'b', label: `${s1.hanzi.slice(1)}${s1.hanzi.slice(0, 1)}`, sub: 'ترتيب غير طبيعي' },
-    ],
-    correctOptionId: 'a',
-    explanationAr: `الصياغة السليمة هي: ${s1.hanzi} — «${s1.arabic}».`,
+    promptAr: 'اختر التصحيح النحوي السليم للجملة الخاطئة التالية:',
+    wrongSentenceZh: wrongZh,
+    options: spotOptions,
+    correctOptionId: rightFirst ? 'a' : 'b',
+    explanationAr: `الصواب: ${rightZh}. ${unitGrammarNote.mistakeNoteAr ?? ''}`.trim(),
   });
 
   // 5. Transform / grammar identification
@@ -572,6 +583,7 @@ export function buildHigherLessonData(
       payload.words,
       unit.featuredSentences,
       dayGrammar,
+      unit.grammarNote,
       dayNumber
     ),
     dialogue: unit.dialogue,
