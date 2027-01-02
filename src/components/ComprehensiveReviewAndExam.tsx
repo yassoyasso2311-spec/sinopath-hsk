@@ -23,6 +23,7 @@ import { CHARACTER_BY_CHAR } from '@/data/characters';
 import { HSK1_OFFICIAL_GRAMMAR } from '@/data/hsk1-grammar-official';
 import { playErrorBump, playSuccessChime, speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
+import { translateGrammarGroupAr } from '@/lib/syllabus-lesson-builder';
 import { ToneText } from '@/components/ToneText';
 import { HanziStrokePad } from '@/components/HanziStrokePad';
 
@@ -411,6 +412,41 @@ export function ComprehensiveReviewAndExam({
                   <p className="text-[#57534E]">{pt.mistakeNoteAr}</p>
                 </div>
               ))}
+              {lesson.officialSyllabusGrammar && lesson.officialSyllabusGrammar.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <p className="text-xs font-bold text-[#1D7A63]">
+                    القواعد الرسمية لهذا اليوم (GF0025-2021 · {lesson.officialSyllabusGrammar.length}):
+                  </p>
+                  {lesson.officialSyllabusGrammar.map((g, idx) => (
+                    <div
+                      key={`${g.no}-${idx}`}
+                      className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <p className="font-bold text-[#1C1917]">
+                          #{g.no} · {translateGrammarGroupAr(g.group, g.category)}
+                        </p>
+                        {g.details && (
+                          <p dir="ltr" className="font-zh text-sm font-bold text-[#C83E2B] text-right">
+                            {g.details}
+                          </p>
+                        )}
+                        {g.content && (
+                          <p dir="ltr" className="font-zh text-[#57534E] text-right">{g.content}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakChinese(g.details || g.content || g.category)}
+                        className="h-8 w-8 rounded-lg bg-white border border-[#E7E0D5] text-[#C83E2B] flex items-center justify-center shrink-0 cursor-pointer"
+                        aria-label="نطق القاعدة"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

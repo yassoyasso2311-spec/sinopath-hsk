@@ -12,10 +12,12 @@ import {
   ClipboardCheck,
   Eye,
   EyeOff,
+  Loader2,
   MessageSquare,
   MessagesSquare,
   Mic,
   PenTool,
+  Sparkles,
   Turtle,
   Volume2,
 } from 'lucide-react';
@@ -25,6 +27,13 @@ import {
   ALL_VOCAB_BY_ID,
 } from '@/data/catalog';
 import { CHARACTER_BY_CHAR } from '@/data/characters';
+import {
+  buildHigherLessonData,
+  fetchSyllabusPayload,
+  parseHigherLessonId,
+  type BuiltHigherLessonResult,
+  type SyllabusChar,
+} from '@/lib/syllabus-lesson-builder';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
 import { useFocus } from '@/lib/focus';
@@ -36,7 +45,7 @@ import { GrammarStageStudio } from '@/components/GrammarStageStudio';
 import { DialogueStageStudio } from '@/components/DialogueStageStudio';
 import { ComprehensiveReviewAndExam } from '@/components/ComprehensiveReviewAndExam';
 import { PracticeRecorderButton } from '@/components/PracticeRecorderModal';
-import type { LessonStageKey } from '@/types/learning';
+import type { Lesson, LessonStageKey, SentenceExample, VocabWord } from '@/types/learning';
 
 const STAGES: {
   key: LessonStageKey;
@@ -53,21 +62,48 @@ const STAGES: {
   { key: 'exam', num: '٧', label: 'المراجعة والامتحان', icon: ClipboardCheck },
 ];
 
-function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }) {
-  const { lessonId } = use(params);
-  const lesson = ALL_LESSON_BY_ID[lessonId];
-  const { data, hydrated, markLessonStageComplete, toggleSavedWord, toggleSavedSentence, recordStrokePractice } = useLearning();
+const BATCH_SIZE = 10;
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+function toArabicNum(n: number): string {
+  return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
+interface LessonPlayerViewProps {
+  lesson: Lesson;
+  lessonWords: VocabWord[];
+  featuredSentences: SentenceExample[];
+  charMetaMap: Record<string, SyllabusChar>;
+  nextLesson: Lesson | null;
+  backHref: string;
+}
+
+function LessonPlayerView({
+  lesson,
+  lessonWords,
+  featuredSentences,
+  charMetaMap,
+  nextLesson,
+  backHref,
+}: LessonPlayerViewProps) {
+  const {
+    data,
+    hydrated,
+    markLessonStageComplete,
+    toggleSavedWord,
+    toggleSavedSentence,
+    recordStrokePractice,
+  } = useLearning();
   const { bindLessonContext } = useFocus();
-  const { openWordById } = usePlecoPopup();
+  const { openWord } = usePlecoPopup();
 
   useEffect(() => {
-    if (!lesson) return;
     const hskLevel = lesson.hskLevel ?? 1;
     const day = lesson.dayNumber ?? lesson.order;
+    const band = lesson.levelKey === '7-9' ? 'HSK 7–9' : `HSK ${hskLevel}`;
     queueMicrotask(() => {
       bindLessonContext(
         {
-          label: `HSK ${hskLevel} · اليوم ${day}: ${lesson.titleAr}`,
+          label: `${band} · اليوم ${day}: ${lesson.titleAr}`,
           hskLevel,
           lessonId: lesson.id,
         },
@@ -80,22 +116,20 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
   const [showPinyin, setShowPinyin] = useState(true);
   const [showArabic, setShowArabic] = useState(true);
   const [selectedChar, setSelectedChar] = useState<string>('');
-  const [wordBatch, setWordBatch] = useState<'b1' | 'b2' | 'b3' | 'all'>('b1');
+  const [wordBatchIndex, setWordBatchIndex] = useState<number | 'all'>(0);
   const [interactedWords, setInteractedWords] = useState<string[]>([]);
   const [interactedSentences, setInteractedSentences] = useState<string[]>([]);
   const [drawnChars, setDrawnChars] = useState<string[]>([]);
 
-  const lessonWords = useMemo(
-    () => (lesson ? lesson.wordIds.map((id) => ALL_VOCAB_BY_ID[id]).filter(Boolean) : []),
-    [lesson]
-  );
+  const totalBatches = Math.ceil(lessonWords.length / BATCH_SIZE);
+  const useBatches = lessonWords.length > 12;
 
   const displayedWords = useMemo(() => {
-    if (lessonWords.length <= 12 || wordBatch === 'all') return lessonWords;
-    if (wordBatch === 'b1') return lessonWords.slice(0, 10);
-    if (wordBatch === 'b2') return lessonWords.slice(10, 20);
-    return lessonWords.slice(20);
-  }, [lessonWords, wordBatch]);
+    if (!useBatches || wordBatchIndex === 'all') return lessonWords;
+    const safeIdx = Math.min(wordBatchIndex, Math.max(0, totalBatches - 1));
+    const start = safeIdx * BATCH_SIZE;
+    return lessonWords.slice(start, start + BATCH_SIZE);
+  }, [lessonWords, useBatches, wordBatchIndex, totalBatches]);
 
   const uniqueChars = useMemo(() => {
     const set = new Set<string>();
@@ -108,7 +142,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
   }, [lessonWords]);
 
   const wordsTarget = Math.min(3, Math.max(1, lessonWords.length));
-  const sentencesTarget = Math.min(2, Math.max(1, lessonWords.length));
+  const sentencesTarget = Math.min(2, Math.max(1, lessonWords.length + featuredSentences.length));
   const writingTarget = Math.min(2, Math.max(1, uniqueChars.length));
 
   const drawnUniqueCount = useMemo(() => {
@@ -122,7 +156,6 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
   }, [drawnChars, uniqueChars, hydrated, data.characterMastery]);
 
   const trackWordInteraction = (wordId: string) => {
-    if (!lesson) return;
     setInteractedWords((prev) => {
       if (prev.includes(wordId)) return prev;
       const next = [...prev, wordId];
@@ -131,18 +164,16 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
     });
   };
 
-  const trackSentenceInteraction = (wordId: string) => {
-    if (!lesson) return;
+  const trackSentenceInteraction = (key: string) => {
     setInteractedSentences((prev) => {
-      if (prev.includes(wordId)) return prev;
-      const next = [...prev, wordId];
+      if (prev.includes(key)) return prev;
+      const next = [...prev, key];
       if (next.length >= sentencesTarget) markLessonStageComplete(lesson.id, 'sentences');
       return next;
     });
   };
 
   const handleCharacterQuizComplete = (ch: string, perfect: boolean) => {
-    if (!lesson) return;
     recordStrokePractice(ch, perfect);
     setDrawnChars((prev) => {
       const next = prev.includes(ch) ? prev : [...prev, ch];
@@ -161,20 +192,17 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
       ? selectedChar
       : uniqueChars[0] ?? '好';
 
-  const nextLesson = useMemo(() => {
-    if (!lesson) return null;
-    const idx = ALL_LESSONS.findIndex((l) => l.id === lesson.id);
-    if (idx < 0 || idx >= ALL_LESSONS.length - 1) return null;
-    const candidate = ALL_LESSONS[idx + 1];
-    return candidate.hskLevel === lesson.hskLevel ? candidate : null;
-  }, [lesson]);
-
   const speakingPhrases = useMemo(() => {
-    if (!lesson) return [];
     const list: { hanzi: string; pinyin: string; arabic: string }[] = [];
     const seen = new Set<string>();
+    featuredSentences.forEach((ex) => {
+      if (list.length < 6 && !seen.has(ex.hanzi)) {
+        seen.add(ex.hanzi);
+        list.push(ex);
+      }
+    });
     lesson.grammarNote.examples.forEach((ex) => {
-      if (!seen.has(ex.hanzi)) {
+      if (list.length < 6 && !seen.has(ex.hanzi)) {
         seen.add(ex.hanzi);
         list.push(ex);
       }
@@ -192,27 +220,11 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
       }
     });
     return list;
-  }, [lesson, lessonWords]);
+  }, [lesson, lessonWords, featuredSentences]);
 
-  if (!lesson) {
-    return (
-      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-[#1C1917]">الدرس غير موجود</h1>
-        <p className="text-sm text-[#57534E]">عد إلى خطة المستوى واختر أحد الأيام.</p>
-        <Link
-          href="/hsk1"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-semibold"
-        >
-          <ArrowRight className="h-4 w-4" />
-          <span>العودة لخطة HSK 1</span>
-        </Link>
-      </div>
-    );
-  }
-
-  const backHref = lesson.hskLevel === 2 ? '/hsk2' : '/hsk1';
   const completedStages = hydrated ? (data.lessonStages[lesson.id] ?? []) : [];
   const lessonDone = hydrated && Boolean(data.lessonProgress[lesson.id]?.completed);
+  const bandLabel = lesson.levelKey === '7-9' ? 'HSK 7–9' : `HSK ${lesson.hskLevel ?? 1}`;
 
   const goToStage = (stage: LessonStageKey, completeCurrent?: LessonStageKey) => {
     if (completeCurrent) {
@@ -223,6 +235,43 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
   };
 
   const charMeta = CHARACTER_BY_CHAR[activeChar];
+  const syllabusCharMeta = charMetaMap[activeChar];
+
+  const renderBatchSwitcher = (compact = false) => {
+    if (!useBatches) return null;
+    return (
+      <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
+        {Array.from({ length: totalBatches }, (_, idx) => {
+          const start = idx * BATCH_SIZE + 1;
+          const end = Math.min((idx + 1) * BATCH_SIZE, lessonWords.length);
+          const active = wordBatchIndex === idx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setWordBatchIndex(idx)}
+              className={`${compact ? 'px-2.5 py-1' : 'px-3 py-1.5'} rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                active ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              {compact
+                ? `الدفعة ${toArabicNum(idx + 1)}`
+                : `الدفعة ${toArabicNum(idx + 1)} (${toArabicNum(start)}–${toArabicNum(end)})`}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setWordBatchIndex('all')}
+          className={`${compact ? 'px-2.5 py-1' : 'px-3 py-1.5'} rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+            wordBatchIndex === 'all' ? 'bg-white text-[#1D7A63] shadow-xs' : 'text-[#57534E] hover:text-[#1C1917]'
+          }`}
+        >
+          {compact ? 'الكل' : `عرض الكل (${lessonWords.length})`}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
@@ -237,8 +286,8 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
             <ArrowRight className="h-5 w-5" />
           </Link>
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-[#C83E2B]">
-              <span>HSK {lesson.hskLevel ?? 1}</span>
+            <div className="flex items-center gap-2 text-xs font-bold text-[#C83E2B] flex-wrap">
+              <span>{bandLabel}</span>
               <span>·</span>
               <span>اليوم {lesson.dayNumber ?? lesson.order}</span>
               <span>·</span>
@@ -253,7 +302,10 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
           </div>
         </div>
 
-        <span className="px-3 py-1 rounded-full bg-[#E8F4F0] text-[#1D7A63] text-xs font-bold" suppressHydrationWarning>
+        <span
+          className="px-3 py-1 rounded-full bg-[#E8F4F0] text-[#1D7A63] text-xs font-bold"
+          suppressHydrationWarning
+        >
           {lessonDone ? '✓ يوم مكتمل' : `المراحل: ${completedStages.length}/7`}
         </span>
       </div>
@@ -301,48 +353,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                 استمع للنطق الصيني الأصلي (طبيعي أو بطيء)، أو سجّل صوتك/فيديو لتقييم نطق كل كلمة على حدة.
               </p>
             </div>
-            {lessonWords.length > 12 && (
-              <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
-                <button
-                  type="button"
-                  onClick={() => setWordBatch('b1')}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                    wordBatch === 'b1' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                  }`}
-                >
-                  الدفعة ١ (١–١٠)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWordBatch('b2')}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                    wordBatch === 'b2' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                  }`}
-                >
-                  الدفعة ٢ (١١–{Math.min(20, lessonWords.length)})
-                </button>
-                {lessonWords.length > 20 && (
-                  <button
-                    type="button"
-                    onClick={() => setWordBatch('b3')}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                      wordBatch === 'b3' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                    }`}
-                  >
-                    الدفعة ٣ (٢١–{lessonWords.length})
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setWordBatch('all')}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                    wordBatch === 'all' ? 'bg-white text-[#1D7A63] shadow-xs' : 'text-[#57534E]'
-                  }`}
-                >
-                  عرض الكل ({lessonWords.length})
-                </button>
-              </div>
-            )}
+            {renderBatchSwitcher(false)}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -358,7 +369,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                       type="button"
                       onClick={() => {
                         trackWordInteraction(w.id);
-                        openWordById(w.id);
+                        openWord(w);
                       }}
                       className="text-right cursor-pointer min-w-0"
                     >
@@ -416,11 +427,15 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E7E0D5]/70">
                     <span className="text-sm font-bold text-[#1C1917]">{w.arabic}</span>
-                    {w.measureWord && (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FBF2E6] text-[#B45309]">
+                    {w.measureWord ? (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FBF2E6] text-[#B45309] shrink-0">
                         أداة عد: <span className="font-zh">{w.measureWord.hanzi}</span>
                       </span>
-                    )}
+                    ) : w.pos ? (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-[#E7E0D5] text-[#78716C] shrink-0">
+                        {w.pos}
+                      </span>
+                    ) : null}
                   </div>
                   {w.radicalNote && (
                     <p className="text-[11px] text-[#1D7A63]">{w.radicalNote}</p>
@@ -430,23 +445,16 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
             })}
           </div>
 
-          {lessonWords.length > 12 && wordBatch === 'b1' && (
+          {useBatches && typeof wordBatchIndex === 'number' && wordBatchIndex < totalBatches - 1 && (
             <button
               type="button"
-              onClick={() => setWordBatch('b2')}
+              onClick={() => setWordBatchIndex(wordBatchIndex + 1)}
               className="w-full py-3 px-6 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/30 text-[#1D7A63] font-bold text-sm hover:bg-[#1D7A63] hover:text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>متابعة للدفعة التالية (١١–{Math.min(20, lessonWords.length)})</span>
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-          )}
-          {lessonWords.length > 20 && wordBatch === 'b2' && (
-            <button
-              type="button"
-              onClick={() => setWordBatch('b3')}
-              className="w-full py-3 px-6 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/30 text-[#1D7A63] font-bold text-sm hover:bg-[#1D7A63] hover:text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>متابعة للدفعة الثالثة (٢١–{lessonWords.length})</span>
+              <span>
+                متابعة للدفعة التالية ({toArabicNum((wordBatchIndex + 1) * BATCH_SIZE + 1)}–
+                {toArabicNum(Math.min((wordBatchIndex + 2) * BATCH_SIZE, lessonWords.length))})
+              </span>
               <ArrowLeft className="h-4 w-4" />
             </button>
           )}
@@ -477,48 +485,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {lessonWords.length > 12 && (
-                <div className="inline-flex gap-1 p-0.5 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
-                  <button
-                    type="button"
-                    onClick={() => setWordBatch('b1')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                      wordBatch === 'b1' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                    }`}
-                  >
-                    الدفعة ١
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWordBatch('b2')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                      wordBatch === 'b2' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                    }`}
-                  >
-                    الدفعة ٢
-                  </button>
-                  {lessonWords.length > 20 && (
-                    <button
-                      type="button"
-                      onClick={() => setWordBatch('b3')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                        wordBatch === 'b3' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
-                      }`}
-                    >
-                      الدفعة ٣
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setWordBatch('all')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                      wordBatch === 'all' ? 'bg-white text-[#1D7A63] shadow-xs' : 'text-[#57534E]'
-                    }`}
-                  >
-                    الكل
-                  </button>
-                </div>
-              )}
+              {renderBatchSwitcher(true)}
               <button
                 type="button"
                 onClick={() => {
@@ -547,6 +514,95 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
               </button>
             </div>
           </div>
+
+          {/* Highlighted Unit Model Sentences (for HSK 3–9) */}
+          {featuredSentences.length > 0 && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#E8F4F0]/55 border border-[#1D7A63]/25 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#1D7A63]">
+                <Sparkles className="h-4 w-4" />
+                <span>الجمل النموذجية للوحدة ({featuredSentences.length} جمل أساسية)</span>
+              </div>
+              <div className="space-y-2.5">
+                {featuredSentences.map((sent, idx) => {
+                  const sentId = `${lesson.id}-feat-${idx}`;
+                  const isSentSaved = hydrated && data.savedSentences.some((s) => s.id === sentId);
+                  return (
+                    <div
+                      key={sentId}
+                      className="p-3.5 rounded-2xl bg-white border border-[#1D7A63]/20 flex items-start justify-between gap-4"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <p dir="ltr" className="font-zh text-lg sm:text-xl font-bold text-[#1C1917] text-right">
+                          {sent.hanzi}
+                        </p>
+                        {showPinyin && (
+                          <p dir="ltr" className="text-xs font-semibold text-[#78716C] text-right">
+                            {sent.pinyin}
+                          </p>
+                        )}
+                        {showArabic && <p className="text-sm text-[#57534E] pt-0.5">{sent.arabic}</p>}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            trackSentenceInteraction(sentId);
+                            speakChinese(sent.hanzi);
+                          }}
+                          className="h-9 w-9 rounded-xl bg-[#FBECE9] text-[#C83E2B] flex items-center justify-center hover:bg-[#C83E2B] hover:text-white cursor-pointer"
+                          title="استماع طبيعي"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            trackSentenceInteraction(sentId);
+                            speakChinese(sent.hanzi, { slow: true });
+                          }}
+                          className="h-9 w-9 rounded-xl bg-[#FAF7F2] border border-[#E7E0D5] text-[#57534E] flex items-center justify-center hover:bg-[#F3EDE3] cursor-pointer"
+                          title="استماع بطيء"
+                        >
+                          <Turtle className="h-4 w-4" />
+                        </button>
+                        <PracticeRecorderButton
+                          lessonId={lesson.id}
+                          hanzi={sent.hanzi}
+                          pinyin={sent.pinyin}
+                          arabic={sent.arabic}
+                          kind="sentence"
+                          onOpen={() => trackSentenceInteraction(sentId)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            trackSentenceInteraction(sentId);
+                            toggleSavedSentence({
+                              id: sentId,
+                              hanzi: sent.hanzi,
+                              pinyin: sent.pinyin,
+                              arabic: sent.arabic,
+                              sourceAr: `${bandLabel} · اليوم ${lesson.dayNumber ?? lesson.order}`,
+                              hskLevel: lesson.hskLevel ?? 1,
+                            });
+                          }}
+                          className={`h-9 w-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                            isSentSaved
+                              ? 'bg-[#E8F4F0] text-[#1D7A63] border-[#1D7A63]/35'
+                              : 'bg-white text-[#78716C] border-[#E7E0D5] hover:border-[#1D7A63]'
+                          }`}
+                          aria-label="حفظ الجملة للبطاقات"
+                          title={isSentSaved ? 'محفوظة في البطاقات الذكية' : 'حفظ الجملة للبطاقات الذكية'}
+                        >
+                          {isSentSaved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             {displayedWords.map((w) => {
@@ -609,7 +665,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                           hanzi: w.example.hanzi,
                           pinyin: w.example.pinyin,
                           arabic: w.example.arabic,
-                          sourceAr: `HSK ${lesson.hskLevel ?? 1} · اليوم ${lesson.dayNumber ?? lesson.order}`,
+                          sourceAr: `${bandLabel} · اليوم ${lesson.dayNumber ?? lesson.order}`,
                           hskLevel: lesson.hskLevel ?? 1,
                         });
                       }}
@@ -746,6 +802,11 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                       مطلوب للكتابة
                     </span>
                   )}
+                  {!charMeta && syllabusCharMeta?.writingLevel && (
+                    <span className="px-2.5 py-1 rounded-lg bg-[#E8F4F0] text-[#1D7A63] text-[11px] font-bold">
+                      مستوى الكتابة: HSK {syllabusCharMeta.writingLevel}
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -767,6 +828,26 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                   </p>
                   <p className="text-sm text-[#57534E] leading-relaxed">{charMeta.mnemonicAr}</p>
                 </>
+              ) : syllabusCharMeta ? (
+                <div className="space-y-2.5">
+                  <p className="text-sm font-bold text-[#78716C]">
+                    عدد الحركات الرسمي: {syllabusCharMeta.strokes} حركات
+                    {syllabusCharMeta.traditional && syllabusCharMeta.traditional !== syllabusCharMeta.char
+                      ? ` · التقليدي: ${syllabusCharMeta.traditional}`
+                      : ''}
+                  </p>
+                  {syllabusCharMeta.examples && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-[#1D7A63]">كلمات وتراكيب شائعة (GF0025-2021):</p>
+                      <p dir="ltr" className="font-zh text-sm font-semibold text-[#1C1917] text-right bg-white px-3 py-2 rounded-xl border border-[#E7E0D5]">
+                        {syllabusCharMeta.examples}
+                      </p>
+                    </div>
+                  )}
+                  <p className="text-xs text-[#57534E] leading-relaxed">
+                    تذكّر القواعد الذهبية للكتابة: من الأعلى إلى الأسفل، ومن اليسار إلى اليمين، والأفقي قبل العمودي.
+                  </p>
+                </div>
               ) : (
                 <p className="text-sm text-[#57534E]">
                   تذكّر القواعد الذهبية للكتابة: من الأعلى إلى الأسفل، ومن اليسار إلى اليمين، والأفقي قبل العمودي.
@@ -874,6 +955,130 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
       )}
     </div>
   );
+}
+
+function HigherLessonLoader({ lessonId }: { lessonId: string }) {
+  const parsed = useMemo(() => parseHigherLessonId(lessonId), [lessonId]);
+  const [built, setBuilt] = useState<BuiltHigherLessonResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!parsed) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        setBuilt(null);
+        setError(null);
+      }
+    });
+    fetchSyllabusPayload(parsed.levelKey)
+      .then((payload) => {
+        if (!active) return;
+        const result = buildHigherLessonData(lessonId, payload);
+        if (!result) {
+          setError('تعذّر بناء محتوى هذا الدرس.');
+          return;
+        }
+        setBuilt(result);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'تعذّر تحميل بيانات الدرس');
+      });
+    return () => {
+      active = false;
+    };
+  }, [lessonId, parsed]);
+
+  if (!parsed) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
+        <h1 className="text-2xl font-bold text-[#1C1917]">الدرس غير موجود</h1>
+        <p className="text-sm text-[#57534E]">عد إلى خطة المستوى أو الخريطة العامة واختر أحد الأيام.</p>
+        <Link
+          href="/roadmap"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C83E2B] text-white text-sm font-semibold"
+        >
+          <ArrowRight className="h-4 w-4" />
+          <span>العودة للخريطة العامة</span>
+        </Link>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
+        <h1 className="text-xl font-bold text-[#C83E2B]">{error}</h1>
+        <Link
+          href={`/levels/${parsed.levelKey}`}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1C1917] text-white text-sm font-semibold"
+        >
+          <ArrowRight className="h-4 w-4" />
+          <span>العودة لصفحة المستوى</span>
+        </Link>
+      </div>
+    );
+  }
+
+  if (!built) {
+    return (
+      <div className="max-w-xl mx-auto py-20 text-center space-y-3">
+        <Loader2 className="h-8 w-8 animate-spin text-[#C83E2B] mx-auto" />
+        <p className="text-sm font-bold text-[#1C1917]">
+          جارٍ تجهيز درس HSK {parsed.levelKey} · اليوم {parsed.dayNumber}...
+        </p>
+        <p className="text-xs text-[#78716C]">
+          يتم تحميل المفردات الرسمية والقواعد والتمارين التفاعلية وفق معيار GF0025-2021.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <LessonPlayerView
+      key={built.lesson.id}
+      lesson={built.lesson}
+      lessonWords={built.lessonWords}
+      featuredSentences={built.featuredSentences}
+      charMetaMap={built.charMetaMap}
+      nextLesson={built.nextLesson}
+      backHref={built.backHref}
+    />
+  );
+}
+
+function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }) {
+  const { lessonId } = use(params);
+  const staticLesson = ALL_LESSON_BY_ID[lessonId];
+
+  const staticWords = useMemo(
+    () => (staticLesson ? staticLesson.wordIds.map((id) => ALL_VOCAB_BY_ID[id]).filter(Boolean) : []),
+    [staticLesson]
+  );
+
+  const staticNext = useMemo(() => {
+    if (!staticLesson) return null;
+    const idx = ALL_LESSONS.findIndex((l) => l.id === staticLesson.id);
+    if (idx < 0 || idx >= ALL_LESSONS.length - 1) return null;
+    const candidate = ALL_LESSONS[idx + 1];
+    return candidate.hskLevel === staticLesson.hskLevel ? candidate : null;
+  }, [staticLesson]);
+
+  if (staticLesson) {
+    return (
+      <LessonPlayerView
+        key={staticLesson.id}
+        lesson={staticLesson}
+        lessonWords={staticWords}
+        featuredSentences={[]}
+        charMetaMap={{}}
+        nextLesson={staticNext}
+        backHref={staticLesson.hskLevel === 2 ? '/hsk2' : '/hsk1'}
+      />
+    );
+  }
+
+  return <HigherLessonLoader lessonId={lessonId} />;
 }
 
 export default function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {

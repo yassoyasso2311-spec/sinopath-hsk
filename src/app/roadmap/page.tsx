@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { HSK_OFFICIAL_LEVELS } from '@/data/hsk-roadmap';
 import { HSK1_DAILY_LESSONS, HSK2_DAILY_LESSONS } from '@/data/catalog';
+import { HIGHER_LEVEL_LESSON_IDS_BY_KEY, type HigherLevelKey } from '@/data/higher-levels';
 import { useLearning } from '@/lib/store';
 import { PartTabsBar } from '@/components/PartTabsBar';
 
@@ -49,6 +50,16 @@ export default function GlobalRoadmapPage() {
     () => (hydrated ? HSK2_DAILY_LESSONS.filter((l) => data.lessonProgress[l.id]?.completed).length : 0),
     [data.lessonProgress, hydrated]
   );
+  const higherProgressByKey = useMemo(() => {
+    const out: Record<HigherLevelKey, number> = { '3': 0, '4': 0, '5': 0, '6': 0, '7-9': 0 };
+    if (!hydrated) return out;
+    (Object.keys(HIGHER_LEVEL_LESSON_IDS_BY_KEY) as HigherLevelKey[]).forEach((k) => {
+      const ids = HIGHER_LEVEL_LESSON_IDS_BY_KEY[k];
+      const done = ids.filter((id) => data.lessonProgress[id]?.completed).length;
+      out[k] = ids.length > 0 ? Math.round((done / ids.length) * 100) : 0;
+    });
+    return out;
+  }, [data.lessonProgress, hydrated]);
 
   const totalHoursLogged = useMemo(() => {
     if (!hydrated) return 0;
@@ -149,7 +160,7 @@ export default function GlobalRoadmapPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {levels.map((lvl, idx) => {
+                {levels.map((lvl) => {
                   const displayWords = standardMode === 'gf2021' ? lvl.cumWords : lvl.ctiCumWords;
                   const displayChars = standardMode === 'gf2021' ? lvl.cumChars : lvl.ctiCumChars;
                   const displayGrammar = standardMode === 'gf2021' ? lvl.cumGrammar : lvl.ctiCumGrammar;
@@ -158,7 +169,7 @@ export default function GlobalRoadmapPage() {
                       ? Math.round((hsk1Done / HSK1_DAILY_LESSONS.length) * 100)
                       : lvl.key === '2'
                       ? Math.round((hsk2Done / HSK2_DAILY_LESSONS.length) * 100)
-                      : 0;
+                      : higherProgressByKey[lvl.key as HigherLevelKey] ?? 0;
 
                   return (
                     <div
@@ -183,9 +194,9 @@ export default function GlobalRoadmapPage() {
                             }`}
                           >
                             {lvl.status === 'full'
-                              ? 'منهج كامل 25 يومًا'
+                              ? `منهج كامل ${lvl.estimatedDays} يوماً`
                               : lvl.status === 'starter'
-                              ? '12 يومًا + القائمة الكاملة'
+                              ? '12 يوماً + القائمة الكاملة'
                               : 'المنهج الرسمي الكامل'}
                           </span>
                         </div>
@@ -213,20 +224,18 @@ export default function GlobalRoadmapPage() {
                           </div>
                         </div>
 
-                        {(lvl.key === '1' || lvl.key === '2') && (
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[11px] font-bold">
-                              <span className="text-[#57534E]">تقدمك الحالي</span>
-                              <span className="text-[#1D7A63]" suppressHydrationWarning>{levelProgress}%</span>
-                            </div>
-                            <div className="h-1.5 rounded-full bg-[#E7E0D5] overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-[#1D7A63]"
-                                style={{ width: `${Math.max(levelProgress, 0)}%` }}
-                              />
-                            </div>
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-bold">
+                            <span className="text-[#57534E]">تقدمك الحالي</span>
+                            <span className="text-[#1D7A63]" suppressHydrationWarning>{levelProgress}%</span>
                           </div>
-                        )}
+                          <div className="h-1.5 rounded-full bg-[#E7E0D5] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#1D7A63]"
+                              style={{ width: `${Math.max(levelProgress, 0)}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
 
                       <Link
@@ -243,7 +252,7 @@ export default function GlobalRoadmapPage() {
                         )}
                         <span>
                           {lvl.status === 'full'
-                            ? `ادخل إلى ${lvl.band} (المستوى ${idx + 1})`
+                            ? `ادخل إلى ${lvl.band} (${lvl.estimatedDays} يوماً)`
                             : lvl.status === 'starter'
                             ? `ادخل إلى ${lvl.band}`
                             : `استعرض منهج ${lvl.band} الرسمي`}

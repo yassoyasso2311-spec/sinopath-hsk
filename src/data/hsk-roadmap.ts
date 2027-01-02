@@ -111,10 +111,10 @@ export const HSK_OFFICIAL_LEVELS: HskLevelDetail[] = [
     ctiCumChars: 655,
     ctiCumGrammar: 244,
     recommendedDailyMins: 45,
-    estimatedDays: 50,
+    estimatedDays: 40,
     href: '/levels/3',
     accentColor: '#1D7A63',
-    status: 'syllabus',
+    status: 'full',
     definitionAr:
       'يمثّل نهاية المرحلة الابتدائية في HSK 3.0، ويعادل في حصيلته اللغوية قرابة HSK 4 القديم! يمكنك فيه مناقشة موضوعات الحياة اليومية والدراسة والعمل باستقلالية تامة، مع بدء التحدث الإلزامي في الاختبار العالمي الجديد.',
     skillsAr: [
@@ -149,10 +149,10 @@ export const HSK_OFFICIAL_LEVELS: HskLevelDetail[] = [
     ctiCumChars: 1096,
     ctiCumGrammar: 330,
     recommendedDailyMins: 50,
-    estimatedDays: 55,
+    estimatedDays: 40,
     href: '/levels/4',
     accentColor: '#D9822B',
-    status: 'syllabus',
+    status: 'full',
     definitionAr:
       'بوابة المرحلة المتوسطة ومعيار القبول الشائع للدراسة الجامعية بالصينية في الصين. يؤهلك للتناقش بترابط في الموضوعات الاجتماعية والثقافية والاقتصادية والمهنية.',
     skillsAr: [
@@ -187,10 +187,10 @@ export const HSK_OFFICIAL_LEVELS: HskLevelDetail[] = [
     ctiCumChars: 1527,
     ctiCumGrammar: 405,
     recommendedDailyMins: 60,
-    estimatedDays: 60,
+    estimatedDays: 40,
     href: '/levels/5',
     accentColor: '#7E22CE',
-    status: 'syllabus',
+    status: 'full',
     definitionAr:
       'يمكّنك من قراءة الصحف والمجلات الصينية، ومشاهدة الأفلام والمسلسلات والنشرات الإخبارية الصينية بفهم عميق، وإلقاء عروض تقديمية مهنية متكاملة.',
     skillsAr: [
@@ -225,10 +225,10 @@ export const HSK_OFFICIAL_LEVELS: HskLevelDetail[] = [
     ctiCumChars: 1940,
     ctiCumGrammar: 470,
     recommendedDailyMins: 60,
-    estimatedDays: 65,
+    estimatedDays: 40,
     href: '/levels/6',
     accentColor: '#0F766E',
-    status: 'syllabus',
+    status: 'full',
     definitionAr:
       'قمّة المرحلة المتوسطة في المعيار الجديد (تعادل تقريبًا أعلى مستوى في النظام القديم). تتيح لك الفهم الدقيق لما يُسمع أو يُقرأ والتعبير السلس شفهيًا وكتابيًا.',
     skillsAr: [
@@ -263,10 +263,10 @@ export const HSK_OFFICIAL_LEVELS: HskLevelDetail[] = [
     ctiCumChars: 3088,
     ctiCumGrammar: 593,
     recommendedDailyMins: 75,
-    estimatedDays: 180,
+    estimatedDays: 120,
     href: '/levels/7-9',
     accentColor: '#1C1917',
-    status: 'syllabus',
+    status: 'full',
     definitionAr:
       'النطاق المتقدم الجديد كليًا في HSK 3.0 (اختبار موحد يحدد وصولك للمستوى 7 أو 8 أو 9)، ويضيف مهارة الترجمة التحريرية والشفوية إلى جانب الاستماع والقراءة والكتابة والتحدث بمستوى يقارب أهل اللغة.',
     skillsAr: [

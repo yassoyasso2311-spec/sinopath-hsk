@@ -19,6 +19,7 @@ interface PopupTarget {
 
 interface PlecoContextValue {
   openWordById: (wordId: string) => void;
+  openWord: (word: VocabWord) => void;
   openByHanzi: (hanzi: string, fallbackPinyin?: string, fallbackTone?: ToneNumber) => void;
   closePopup: () => void;
 }
@@ -28,6 +29,10 @@ const PlecoContext = createContext<PlecoContextValue | null>(null);
 export function PlecoPopupProvider({ children }: { children: React.ReactNode }) {
   const [target, setTarget] = useState<PopupTarget | null>(null);
   const { data, toggleSavedWord } = useLearning();
+
+  const openWord = useCallback((word: VocabWord) => {
+    setTarget({ word, hanzi: word.hanzi, pinyin: word.pinyin, tone: word.tones[0] });
+  }, []);
 
   const openWordById = useCallback((wordId: string) => {
     const word = ALL_VOCAB_BY_ID[wordId];
@@ -57,7 +62,7 @@ export function PlecoPopupProvider({ children }: { children: React.ReactNode }) 
   const isSaved = target?.word ? data.savedWords.includes(target.word.id) : false;
 
   return (
-    <PlecoContext.Provider value={{ openWordById, openByHanzi, closePopup }}>
+    <PlecoContext.Provider value={{ openWordById, openWord, openByHanzi, closePopup }}>
       {children}
 
       {target && (

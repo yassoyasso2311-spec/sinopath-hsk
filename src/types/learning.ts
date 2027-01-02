@@ -195,6 +195,14 @@ export interface LessonExercise {
   explanationAr: string;
 }
 
+export interface SyllabusGrammarItem {
+  no: string;
+  group: string;
+  category: string;
+  details: string;
+  content: string;
+}
+
 export interface Lesson {
   id: string;
   unitId: number;
@@ -209,9 +217,11 @@ export interface Lesson {
   dayNumber?: number;
   estimatedMinutes?: number;
   hskLevel?: number;
+  levelKey?: string;
   grammarVideo?: GrammarVideoConfig;
   grammarDrills?: GrammarDrill[];
   dialogue?: LessonDialogue;
+  officialSyllabusGrammar?: SyllabusGrammarItem[];
 }
 
 export interface UnitMeta {

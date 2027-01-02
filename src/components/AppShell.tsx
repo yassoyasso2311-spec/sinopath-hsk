@@ -48,8 +48,13 @@ const RADICALS_ITEM = {
 };
 
 const NUMBERED_LEVELS = [
-  { href: '/hsk1', label: '١. المستوى الأول HSK 1', shortLabel: 'HSK 1', icon: Map },
-  { href: '/hsk2', label: '٢. المستوى الثاني HSK 2', shortLabel: 'HSK 2', icon: GraduationCap },
+  { href: '/hsk1', matchPrefix: '/learn/u', label: '١. المستوى الأول HSK 1', shortLabel: 'HSK 1', icon: Map },
+  { href: '/hsk2', matchPrefix: '/learn/hsk2-', label: '٢. المستوى الثاني HSK 2', shortLabel: 'HSK 2', icon: GraduationCap },
+  { href: '/levels/3', matchPrefix: '/learn/hsk3-', label: '٣. المستوى الثالث HSK 3', shortLabel: 'HSK 3', icon: Compass },
+  { href: '/levels/4', matchPrefix: '/learn/hsk4-', label: '٤. المستوى الرابع HSK 4', shortLabel: 'HSK 4', icon: Compass },
+  { href: '/levels/5', matchPrefix: '/learn/hsk5-', label: '٥. المستوى الخامس HSK 5', shortLabel: 'HSK 5', icon: Compass },
+  { href: '/levels/6', matchPrefix: '/learn/hsk6-', label: '٦. المستوى السادس HSK 6', shortLabel: 'HSK 6', icon: Compass },
+  { href: '/levels/7-9', matchPrefix: '/learn/hsk7-', label: '٧–٩. المتقدم HSK 7–9', shortLabel: 'HSK 7–9', icon: Compass },
 ];
 
 const SUPPORT_TOOLS = [
@@ -57,14 +62,14 @@ const SUPPORT_TOOLS = [
   { href: '/characters', label: 'الرموز والكتابة (300)', shortLabel: 'الكتابة', icon: PenTool },
   { href: '/immersion', label: 'الانغماس والمحادثة', shortLabel: 'المحادثة', icon: Sparkles },
   { href: '/flashcards', label: 'البطاقات الذكية', shortLabel: 'البطاقات', icon: Layers },
-  { href: '/exam', label: 'اختبارات HSK 1–2', shortLabel: 'الاختبار', icon: ClipboardCheck },
+  { href: '/exam', label: 'اختبارات HSK 1–9', shortLabel: 'الاختبار', icon: ClipboardCheck },
   { href: '/dictionary', label: 'القاموس الفوري (11,092)', shortLabel: 'القاموس', icon: BookOpen },
 ];
 
 function checkIsActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
-  if (href === '/hsk1') return pathname === '/hsk1' || (pathname.startsWith('/learn/') && !pathname.startsWith('/learn/hsk2-'));
-  if (href === '/hsk2') return pathname === '/hsk2' || pathname.startsWith('/learn/hsk2-');
+  const lvl = NUMBERED_LEVELS.find((l) => l.href === href);
+  if (lvl) return pathname === href || pathname.startsWith(lvl.matchPrefix);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -122,35 +127,26 @@ function DesktopSidebarNav() {
       <div className="space-y-1.5 pt-4 border-t border-[#E7E0D5]">
         <p className="px-3 text-[11px] font-bold text-[#78716C] mb-1.5">المستويات المرقّمة (HSK 3.0)</p>
         <nav className="space-y-1" aria-label="المستويات المرقّمة">
-          {NUMBERED_LEVELS.map((item) => {
+          {NUMBERED_LEVELS.map((item, idx) => {
             const Icon = item.icon;
             const active = checkIsActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                className={`flex items-center gap-3 px-3.5 ${idx < 2 ? 'py-2.5 text-sm font-bold' : 'py-2 text-xs font-bold'} rounded-xl transition-all ${
                   active
                     ? 'bg-[#C83E2B] text-white shadow-sm'
-                    : 'text-[#1C1917] hover:bg-[#F3EDE3]'
+                    : idx < 2
+                    ? 'text-[#1C1917] hover:bg-[#F3EDE3]'
+                    : 'text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917]'
                 }`}
               >
-                <Icon className="h-[18px] w-[18px] shrink-0" />
+                <Icon className={`${idx < 2 ? 'h-[18px] w-[18px]' : 'h-4 w-4'} shrink-0`} />
                 <span>{item.label}</span>
               </Link>
             );
           })}
-          <Link
-            href="/levels/3"
-            className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-              pathname.startsWith('/levels/')
-                ? 'bg-[#1D4ED8] text-white shadow-sm'
-                : 'text-[#57534E] hover:bg-[#F3EDE3] hover:text-[#1C1917]'
-            }`}
-          >
-            <Compass className="h-4 w-4 shrink-0" />
-            <span>٣–٩. مستويات HSK 3–9 الرسمية</span>
-          </Link>
         </nav>
       </div>
 
@@ -429,14 +425,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
-              <Link
-                href="/levels/3"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-[#57534E] hover:bg-[#F3EDE3]"
-              >
-                <Compass className="h-4 w-4 text-[#1D4ED8] shrink-0" />
-                <span>٣–٩. مستويات HSK 3–9 الرسمية</span>
-              </Link>
             </div>
 
             <div className="space-y-1 pt-3 border-t border-[#E7E0D5]">

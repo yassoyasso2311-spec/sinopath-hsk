@@ -183,6 +183,7 @@ html.dark .bg-\[\#FAF7F2\]\/90 { background-color: rgba(20, 18, 16, 0.92); }
 html.dark .bg-\[\#FAF7F2\]\/80 { background-color: rgba(20, 18, 16, 0.85); }
 html.dark .bg-white { background-color: #1E1B18; }
 html.dark .bg-white\/95 { background-color: rgba(30, 27, 24, 0.95); }
+html.dark .bg-white\/80 { background-color: rgba(30, 27, 24, 0.85); }
 html.dark .bg-\[\#FFFFFF\]\/95 { background-color: rgba(30, 27, 24, 0.95); }
 html.dark .bg-\[\#FFFDF9\] { background-color: #231F1B; }
 html.dark .bg-\[\#FFFDF9\]\/85 { background-color: rgba(35, 31, 27, 0.9); }
@@ -190,10 +191,13 @@ html.dark .bg-\[\#F3EDE3\] { background-color: #2A2520; }
 html.dark .bg-\[\#F3EDE3\]\/60 { background-color: rgba(42, 37, 32, 0.7); }
 html.dark .bg-\[\#E7E0D5\] { background-color: #352F29; }
 html.dark .bg-\[\#FAF7F2\]\/60 { background-color: rgba(20, 18, 16, 0.65); }
+html.dark .bg-\[\#FAF7F2\]\/40 { background-color: rgba(20, 18, 16, 0.45); }
 html.dark .hover\:bg-\[\#F3EDE3\]:hover { background-color: #322C26; }
 html.dark .hover\:bg-\[\#E7E0D5\]:hover { background-color: #3A332C; }
 html.dark .hover\:bg-white:hover { background-color: #27231E; }
 html.dark .hover\:bg-\[\#FAF7F2\]:hover { background-color: #27231E; }
+html.dark .hover\:bg-\[\#FAF7F2\]\/60:hover { background-color: rgba(39, 35, 30, 0.65); }
+html.dark .hover\:bg-\[\#E8F4F0\]:hover { background-color: rgba(29, 122, 99, 0.28); }
 
 /* Soft tinted surfaces */
 html.dark .bg-\[\#FBECE9\] { background-color: rgba(200, 62, 43, 0.2); }

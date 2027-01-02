@@ -19,6 +19,7 @@ import type { GrammarDrill, Lesson } from '@/types/learning';
 import { HSK1_OFFICIAL_GRAMMAR } from '@/data/hsk1-grammar-official';
 import { playErrorBump, playSuccessChime, speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
+import { translateGrammarGroupAr } from '@/lib/syllabus-lesson-builder';
 
 interface GrammarStageStudioProps {
   lesson: Lesson;
@@ -228,6 +229,59 @@ export function GrammarStageStudio({ lesson, onCompleteStage }: GrammarStageStud
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Official GF0025-2021 Syllabus Grammar Rules for HSK 3–9 */}
+      {lesson.officialSyllabusGrammar && lesson.officialSyllabusGrammar.length > 0 && (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[#1D7A63]">
+              القواعد الرسمية لهذا اليوم (GF0025-2021 · {lesson.officialSyllabusGrammar.length}):
+            </p>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#E8F4F0] text-[#1D7A63]">
+              المعيار العالمي
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {lesson.officialSyllabusGrammar.map((g, i) => {
+              const speakTarget = g.details || g.content || g.category;
+              return (
+                <div
+                  key={`${g.no}-${i}`}
+                  className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] flex flex-col justify-between gap-2"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-white border border-[#1D7A63]/30 text-[#1D7A63]">
+                        #{g.no} · {translateGrammarGroupAr(g.group, g.category)}
+                      </span>
+                      {speakTarget && (
+                        <button
+                          type="button"
+                          onClick={() => speakChinese(speakTarget)}
+                          className="h-7 w-7 rounded-lg bg-[#FBECE9] text-[#C83E2B] flex items-center justify-center hover:bg-[#C83E2B] hover:text-white cursor-pointer shrink-0"
+                          aria-label="نطق الصيغة الرسمية"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    {g.details && (
+                      <p dir="ltr" className="font-zh text-sm font-bold text-[#1C1917] text-right bg-white px-3 py-1.5 rounded-lg border border-[#E7E0D5]">
+                        {g.details}
+                      </p>
+                    )}
+                    {g.content && (
+                      <p dir="ltr" className="font-zh text-xs text-[#57534E] text-right leading-relaxed">
+                        {g.content}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
