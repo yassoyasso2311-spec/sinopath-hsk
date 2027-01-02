@@ -121,10 +121,10 @@ export default function AboutPage() {
           <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] space-y-1.5">
             <h3 className="text-sm font-bold text-[#1C1917] inline-flex items-center gap-1.5">
               <GitBranch className="h-4 w-4 text-[#1D4ED8]" />
-              <span>٤. منهجية علم التعلّم المعرفي</span>
+              <span>٤. منهجية علم التعلّم المعرفي ومعجم CC-CEDICT</span>
             </h3>
             <p className="text-xs text-[#57534E] leading-relaxed">
-              تعتمد المنصة على 4 ركائز علمية: التكرار المتباعد الحقيقي (<strong>SM-2 / Anki</strong>)، الدخل المفهوم التدريجي (<strong>i+1</strong>)، <strong>شجرة عائلات الرموز والجذور</strong> لربط الرموز المتشابهة بدلاً من الحفظ الصم المنفصل، ومقارنة الموجة الصوتية للنغمات الأربع.
+              تعتمد المنصة على التكرار المتباعد الحقيقي (<strong>SM-2 / Anki</strong>)، الدخل المفهوم التدريجي (<strong>i+1</strong>)، <strong>موسوعة الجذور الصينية المستقلة</strong> لربط كل جذر بكل رموزه وكلماته، ومعاني القاموس المرجعي المفتوح <strong>CC-CEDICT</strong> (أكثر من <strong>99.8%</strong> من أصل 11,092 كلمة رسمية).
             </p>
           </div>
         </div>
@@ -144,12 +144,12 @@ export default function AboutPage() {
               <span>الإصدار الحالي (مُتاح الآن)</span>
             </span>
             <ul className="text-xs text-[#1C1917] space-y-1.5 leading-relaxed list-disc list-inside">
-              <li>كامل HSK 1 (500 كلمة · 300 رمز · 48 قاعدة) + أساسيات HSK 2</li>
-              <li>دروس منهجية مصورة بشرح متعمق لأساتذة مصريين متخصصين + مختبر الموجات الصوتية</li>
-              <li>محاكاة اختباري HSK 1 و HSK 2 + المعجم الرسمي الشامل (11,092 كلمة)</li>
-              <li>بوابات إتقان فعلية + وضع الذاكرة للرسم + حفظ الجمل (Sentence Mining)</li>
-              <li>بومودورو متكيّف + عمق التركيز + الوضع الليلي + بطاقات Anki SRS</li>
-              <li>وضع العمل دون إنترنت (PWA) وتصدير تقارير التقدم (CSV/PDF)</li>
+              <li>كامل HSK 1 (500 كلمة · 300 رمز · 48 قاعدة) مقسّمة موضوعياً بدفعات مريحة (10+10)</li>
+              <li>موسوعة الجذور الصينية المستقلة (70 جذراً) مع تنويه مرجعي للدرس والمستوى</li>
+              <li>تسجيل صوتي وفيديو وتقييم نطق لكل كلمة وجملة وسطر حوار وقصة</li>
+              <li>محرك نطق صيني عصبي (Neural Mandarin) بصوت أنثوي/ذكوري وتخزين دون إنترنت</li>
+              <li>قاموس رسمي شامل HSK 1–9 (11,092 كلمة · 99.8% مدعومة بتعريفات CC-CEDICT)</li>
+              <li>بومودورو متكيّف + الوضع الليلي + بطاقات Anki SRS + وضع PWA</li>
             </ul>
           </div>
 

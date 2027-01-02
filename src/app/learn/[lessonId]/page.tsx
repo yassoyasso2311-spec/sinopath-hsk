@@ -35,6 +35,7 @@ import { SpeakingStudio } from '@/components/SpeakingStudio';
 import { GrammarStageStudio } from '@/components/GrammarStageStudio';
 import { DialogueStageStudio } from '@/components/DialogueStageStudio';
 import { ComprehensiveReviewAndExam } from '@/components/ComprehensiveReviewAndExam';
+import { PracticeRecorderButton } from '@/components/PracticeRecorderModal';
 import type { LessonStageKey } from '@/types/learning';
 
 const STAGES: {
@@ -79,6 +80,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
   const [showPinyin, setShowPinyin] = useState(true);
   const [showArabic, setShowArabic] = useState(true);
   const [selectedChar, setSelectedChar] = useState<string>('');
+  const [wordBatch, setWordBatch] = useState<'b1' | 'b2' | 'b3' | 'all'>('b1');
   const [interactedWords, setInteractedWords] = useState<string[]>([]);
   const [interactedSentences, setInteractedSentences] = useState<string[]>([]);
   const [drawnChars, setDrawnChars] = useState<string[]>([]);
@@ -87,6 +89,13 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
     () => (lesson ? lesson.wordIds.map((id) => ALL_VOCAB_BY_ID[id]).filter(Boolean) : []),
     [lesson]
   );
+
+  const displayedWords = useMemo(() => {
+    if (lessonWords.length <= 12 || wordBatch === 'all') return lessonWords;
+    if (wordBatch === 'b1') return lessonWords.slice(0, 10);
+    if (wordBatch === 'b2') return lessonWords.slice(10, 20);
+    return lessonWords.slice(20);
+  }, [lessonWords, wordBatch]);
 
   const uniqueChars = useMemo(() => {
     const set = new Set<string>();
@@ -285,34 +294,78 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
       {/* STAGE 1: الكلمات */}
       {activeStage === 'words' && (
         <section className="paper-card p-5 sm:p-6 bg-white space-y-5">
-          <div className="border-b border-[#E7E0D5] pb-4">
-            <h2 className="text-lg font-bold text-[#1C1917]">١. كلمات الدرس ({lessonWords.length} كلمة)</h2>
-            <p className="text-xs text-[#57534E] mt-1">
-              استمع للنطق الصيني الأصلي (طبيعي أو بطيء)، واحفظ الكلمات الأساسية قبل الانتقال إلى الجمل.
-            </p>
+          <div className="border-b border-[#E7E0D5] pb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-[#1C1917]">١. كلمات الدرس ({lessonWords.length} كلمة)</h2>
+              <p className="text-xs text-[#57534E] mt-1">
+                استمع للنطق الصيني الأصلي (طبيعي أو بطيء)، أو سجّل صوتك/فيديو لتقييم نطق كل كلمة على حدة.
+              </p>
+            </div>
+            {lessonWords.length > 12 && (
+              <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
+                <button
+                  type="button"
+                  onClick={() => setWordBatch('b1')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    wordBatch === 'b1' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                  }`}
+                >
+                  الدفعة ١ (١–١٠)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWordBatch('b2')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    wordBatch === 'b2' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                  }`}
+                >
+                  الدفعة ٢ (١١–{Math.min(20, lessonWords.length)})
+                </button>
+                {lessonWords.length > 20 && (
+                  <button
+                    type="button"
+                    onClick={() => setWordBatch('b3')}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      wordBatch === 'b3' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                    }`}
+                  >
+                    الدفعة ٣ (٢١–{lessonWords.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setWordBatch('all')}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    wordBatch === 'all' ? 'bg-white text-[#1D7A63] shadow-xs' : 'text-[#57534E]'
+                  }`}
+                >
+                  عرض الكل ({lessonWords.length})
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {lessonWords.map((w) => {
+            {displayedWords.map((w) => {
               const saved = data.savedWords.includes(w.id);
               return (
                 <div
                   key={w.id}
                   className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] hover:border-[#C83E2B] transition-colors space-y-2.5"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         trackWordInteraction(w.id);
                         openWordById(w.id);
                       }}
-                      className="text-right cursor-pointer"
+                      className="text-right cursor-pointer min-w-0"
                     >
                       <ToneText text={w.hanzi} tones={w.tones} className="text-3xl font-bold" />
                       <p dir="ltr" className="text-xs font-bold text-[#78716C] text-right mt-1">{w.pinyin}</p>
                     </button>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -335,6 +388,15 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                       >
                         <Turtle className="h-4 w-4" />
                       </button>
+                      <PracticeRecorderButton
+                        lessonId={lesson.id}
+                        hanzi={w.hanzi}
+                        pinyin={w.pinyin}
+                        arabic={w.arabic}
+                        tones={w.tones}
+                        kind="word"
+                        onOpen={() => trackWordInteraction(w.id)}
+                      />
                       <button
                         type="button"
                         onClick={() => {
@@ -368,6 +430,27 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
             })}
           </div>
 
+          {lessonWords.length > 12 && wordBatch === 'b1' && (
+            <button
+              type="button"
+              onClick={() => setWordBatch('b2')}
+              className="w-full py-3 px-6 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/30 text-[#1D7A63] font-bold text-sm hover:bg-[#1D7A63] hover:text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>متابعة للدفعة التالية (١١–{Math.min(20, lessonWords.length)})</span>
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          {lessonWords.length > 20 && wordBatch === 'b2' && (
+            <button
+              type="button"
+              onClick={() => setWordBatch('b3')}
+              className="w-full py-3 px-6 rounded-xl bg-[#E8F4F0] border border-[#1D7A63]/30 text-[#1D7A63] font-bold text-sm hover:bg-[#1D7A63] hover:text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>متابعة للدفعة الثالثة (٢١–{lessonWords.length})</span>
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => goToStage('sentences')}
@@ -390,10 +473,52 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
             <div>
               <h2 className="text-lg font-bold text-[#1C1917]">٢. الكلمات داخل جمل طبيعية</h2>
               <p className="text-xs text-[#57534E] mt-1">
-                استمع لكل جملة بنطق متحدث أصلي واختبر نفسك بإخفاء Pinyin والترجمة العربية أو احفظها في بطاقاتك الذكية.
+                استمع لكل جملة، أو سجّل صوتك/فيديو لتقييم نطقك، أو احفظها في بطاقاتك الذكية.
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {lessonWords.length > 12 && (
+                <div className="inline-flex gap-1 p-0.5 rounded-xl bg-[#F3EDE3] border border-[#E7E0D5]">
+                  <button
+                    type="button"
+                    onClick={() => setWordBatch('b1')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      wordBatch === 'b1' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                    }`}
+                  >
+                    الدفعة ١
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWordBatch('b2')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      wordBatch === 'b2' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                    }`}
+                  >
+                    الدفعة ٢
+                  </button>
+                  {lessonWords.length > 20 && (
+                    <button
+                      type="button"
+                      onClick={() => setWordBatch('b3')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        wordBatch === 'b3' ? 'bg-white text-[#C83E2B] shadow-xs' : 'text-[#57534E]'
+                      }`}
+                    >
+                      الدفعة ٣
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setWordBatch('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      wordBatch === 'all' ? 'bg-white text-[#1D7A63] shadow-xs' : 'text-[#57534E]'
+                    }`}
+                  >
+                    الكل
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -424,12 +549,12 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
           </div>
 
           <div className="space-y-3">
-            {lessonWords.map((w) => {
+            {displayedWords.map((w) => {
               const sentId = `${lesson.id}-${w.id}`;
               const isSentSaved = hydrated && data.savedSentences.some((s) => s.id === sentId);
               return (
                 <div key={w.id} className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] flex items-start justify-between gap-4">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <span className="text-[11px] font-bold text-[#C83E2B]">
                       جملة كلمة: <span className="font-zh">{w.hanzi}</span> ({w.arabic})
                     </span>
@@ -444,7 +569,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                     {showArabic && <p className="text-sm text-[#57534E] pt-0.5">{w.example.arabic}</p>}
                   </div>
 
-                  <div className="flex flex-col gap-1.5 shrink-0">
+                  <div className="grid grid-cols-2 gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
@@ -467,6 +592,14 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
                     >
                       <Turtle className="h-4 w-4" />
                     </button>
+                    <PracticeRecorderButton
+                      lessonId={lesson.id}
+                      hanzi={w.example.hanzi}
+                      pinyin={w.example.pinyin}
+                      arabic={w.example.arabic}
+                      kind="sentence"
+                      onOpen={() => trackSentenceInteraction(w.id)}
+                    />
                     <button
                       type="button"
                       onClick={() => {
@@ -700,6 +833,7 @@ function LessonPlayerInner({ params }: { params: Promise<{ lessonId: string }> }
 
           {lesson.dialogue && (
             <DialogueStageStudio
+              lessonId={lesson.id}
               dialogue={lesson.dialogue}
               onCompleteStage={() => markLessonStageComplete(lesson.id, 'dialogue')}
             />

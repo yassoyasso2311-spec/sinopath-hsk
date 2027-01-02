@@ -2,9 +2,33 @@
 
 import type { ToneNumber } from '@/types/learning';
 
+export type TtsVoice = 'female' | 'male';
+
+const VOICE_STORAGE_KEY = 'daosino_tts_voice';
+const CACHE_NAME = 'daosino-tts-v1';
+
 let cachedAudioCtx: AudioContext | null = null;
 let activeAudioEl: HTMLAudioElement | null = null;
-const ttsBlobCache = new Map<string, string>();
+const ttsBlobCache = new Map<string, { url: string; engine: string }>();
+
+export function getPreferredVoice(): TtsVoice {
+  if (typeof window === 'undefined') return 'female';
+  try {
+    const saved = window.localStorage.getItem(VOICE_STORAGE_KEY);
+    return saved === 'male' ? 'male' : 'female';
+  } catch {
+    return 'female';
+  }
+}
+
+export function setPreferredVoice(voice: TtsVoice): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(VOICE_STORAGE_KEY, voice);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -142,26 +166,66 @@ function speakWithBrowserFallback(
   }
 }
 
+async function fetchAndCacheTts(endpoint: string): Promise<{ url: string; engine: string }> {
+  // Check persistent browser CacheStorage first for instant offline replay
+  if ('caches' in window) {
+    try {
+      const cache = await window.caches.open(CACHE_NAME);
+      const cached = await cache.match(endpoint);
+      if (cached) {
+        const blob = await cached.blob();
+        if (blob.size >= 200) {
+          return {
+            url: URL.createObjectURL(blob),
+            engine: cached.headers.get('X-TTS-Engine') ?? 'edge-neural',
+          };
+        }
+      }
+    } catch {
+      // CacheStorage unavailable or blocked
+    }
+  }
+
+  const res = await fetch(endpoint);
+  if (!res.ok) throw new Error('TTS request failed');
+  const engine = res.headers.get('X-TTS-Engine') ?? 'google-fallback';
+
+  if ('caches' in window) {
+    try {
+      const cache = await window.caches.open(CACHE_NAME);
+      await cache.put(endpoint, res.clone());
+    } catch {
+      // ignore quota/private-mode errors
+    }
+  }
+
+  const blob = await res.blob();
+  if (blob.size < 200) throw new Error('TTS blob too small');
+  return { url: URL.createObjectURL(blob), engine };
+}
+
 /**
- * Plays natural native Mandarin audio via our cached /api/tts MP3 endpoint,
- * gracefully falling back to browser SpeechSynthesis and Web Audio tones.
+ * Plays studio-grade Neural Mandarin audio via /api/tts with persistent offline
+ * CacheStorage, female/male voice selection, and graceful browser fallback.
  */
 export function speakChinese(
   text: string,
-  options?: { slow?: boolean; onEnd?: () => void; fallbackTones?: ToneNumber[] }
+  options?: { slow?: boolean; voice?: TtsVoice; onEnd?: () => void; fallbackTones?: ToneNumber[] }
 ): void {
   if (typeof window === 'undefined') return;
   const cleanText = text.trim();
   if (!cleanText) return;
 
   const slow = options?.slow ?? false;
+  const voice = options?.voice ?? getPreferredVoice();
   stopChineseAudio();
 
-  const cacheKey = `${slow ? 's' : 'n'}:${cleanText}`;
+  const endpoint = `/api/tts?text=${encodeURIComponent(cleanText)}&slow=${slow ? '1' : '0'}&voice=${voice}`;
 
-  const playBlobUrl = async (url: string) => {
-    const audio = new Audio(url);
-    audio.playbackRate = slow ? 0.78 : 1.0;
+  const playBlobUrl = async (entry: { url: string; engine: string }) => {
+    const audio = new Audio(entry.url);
+    // Edge Neural SSML already applies natural -32% slow prosody without pitch artifacts
+    audio.playbackRate = slow && entry.engine !== 'edge-neural' ? 0.8 : 1.0;
     activeAudioEl = audio;
     audio.onended = () => {
       if (activeAudioEl === audio) activeAudioEl = null;
@@ -174,23 +238,18 @@ export function speakChinese(
     await audio.play();
   };
 
-  const cachedUrl = ttsBlobCache.get(cacheKey);
-  if (cachedUrl) {
-    playBlobUrl(cachedUrl).catch(() => {
+  const memCached = ttsBlobCache.get(endpoint);
+  if (memCached) {
+    playBlobUrl(memCached).catch(() => {
       speakWithBrowserFallback(cleanText, slow, options?.fallbackTones, options?.onEnd);
     });
     return;
   }
 
-  const endpoint = `/api/tts?text=${encodeURIComponent(cleanText)}&slow=${slow ? '1' : '0'}`;
-  fetch(endpoint)
-    .then(async (res) => {
-      if (!res.ok) throw new Error('TTS request failed');
-      const blob = await res.blob();
-      if (blob.size < 200) throw new Error('TTS blob too small');
-      const objectUrl = URL.createObjectURL(blob);
-      ttsBlobCache.set(cacheKey, objectUrl);
-      await playBlobUrl(objectUrl);
+  fetchAndCacheTts(endpoint)
+    .then(async (entry) => {
+      ttsBlobCache.set(endpoint, entry);
+      await playBlobUrl(entry);
     })
     .catch(() => {
       speakWithBrowserFallback(cleanText, slow, options?.fallbackTones, options?.onEnd);

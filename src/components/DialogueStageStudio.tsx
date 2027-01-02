@@ -16,13 +16,15 @@ import {
 import type { LessonDialogue } from '@/types/learning';
 import { speakChinese } from '@/lib/audio';
 import { usePlecoPopup } from '@/components/PlecoPopup';
+import { PracticeRecorderButton } from '@/components/PracticeRecorderModal';
 
 interface DialogueStageStudioProps {
+  lessonId?: string;
   dialogue: LessonDialogue;
   onCompleteStage?: () => void;
 }
 
-export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStageStudioProps) {
+export function DialogueStageStudio({ lessonId = 'dialogue', dialogue, onCompleteStage }: DialogueStageStudioProps) {
   const { openByHanzi } = usePlecoPopup();
 
   const [showPinyin, setShowPinyin] = useState(true);
@@ -208,6 +210,15 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
                     >
                       <Turtle className="h-3.5 w-3.5" />
                     </button>
+                    <PracticeRecorderButton
+                      lessonId={lessonId}
+                      hanzi={line.hanzi}
+                      pinyin={line.pinyin}
+                      arabic={line.arabic}
+                      kind="dialogue"
+                      size="sm"
+                      onOpen={() => setInteracted(true)}
+                    />
                   </div>
                 </div>
 
@@ -216,13 +227,25 @@ export function DialogueStageStudio({ dialogue, onCompleteStage }: DialogueStage
                     <p className="text-xs font-semibold text-[#57534E]">
                       دورك الآن! حاول قول الرد بالصينية ({showArabic ? `«${line.arabic}»` : 'استعن بالمعنى أو اكشف الجملة'})
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => toggleRevealLine(idx)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#1D7A63] text-white text-xs font-bold cursor-pointer hover:bg-[#166250]"
-                    >
-                      تحدّثت دوري — اكشف الإجابة
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <PracticeRecorderButton
+                        lessonId={lessonId}
+                        hanzi={line.hanzi}
+                        pinyin={line.pinyin}
+                        arabic={line.arabic}
+                        kind="dialogue"
+                        showLabel
+                        label="سجّل ردّك بالصوت/الفيديو"
+                        onOpen={() => setInteracted(true)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleRevealLine(idx)}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#1D7A63] text-white text-xs font-bold cursor-pointer hover:bg-[#166250]"
+                      >
+                        تحدّثت دوري — اكشف الإجابة
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-1">

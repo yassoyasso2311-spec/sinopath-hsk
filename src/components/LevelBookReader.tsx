@@ -18,6 +18,7 @@ import type { StorybookChapter } from '@/types/learning';
 import { playErrorBump, playSuccessChime, speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
 import { usePlecoPopup } from '@/components/PlecoPopup';
+import { PracticeRecorderButton } from '@/components/PracticeRecorderModal';
 
 interface LevelBookReaderProps {
   bookTitleAr: string;
@@ -216,6 +217,14 @@ export function LevelBookReader({ bookTitleAr, bookTitleZh, chapters }: LevelBoo
                   >
                     <Turtle className="h-3.5 w-3.5" />
                   </button>
+                  <PracticeRecorderButton
+                    lessonId={chapter.id}
+                    hanzi={line.hanzi}
+                    pinyin={line.pinyin}
+                    arabic={line.arabic}
+                    kind="sentence"
+                    size="sm"
+                  />
                   {(() => {
                     const sentId = `${chapter.id}-l${i}`;
                     const isSaved = hydrated && data.savedSentences.some((s) => s.id === sentId);

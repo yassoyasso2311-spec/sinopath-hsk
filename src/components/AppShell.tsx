@@ -10,6 +10,7 @@ import {
   Cloud,
   Compass,
   Flame,
+  GitBranch,
   GraduationCap,
   Info,
   Layers,
@@ -38,6 +39,14 @@ const UTILITY_SECTIONS = [
   { href: '/about', label: 'عن الموقع والمنهجية', shortLabel: 'عن الموقع', icon: Info },
 ];
 
+const RADICALS_ITEM = {
+  href: '/radicals',
+  label: 'الجذور الصينية',
+  subLabel: 'مستقل عن المستويات · الجذر وكل كلماته',
+  shortLabel: 'الجذور',
+  icon: GitBranch,
+};
+
 const NUMBERED_LEVELS = [
   { href: '/hsk1', label: '١. المستوى الأول HSK 1', shortLabel: 'HSK 1', icon: Map },
   { href: '/hsk2', label: '٢. المستوى الثاني HSK 2', shortLabel: 'HSK 2', icon: GraduationCap },
@@ -48,8 +57,8 @@ const SUPPORT_TOOLS = [
   { href: '/characters', label: 'الرموز والكتابة (300)', shortLabel: 'الكتابة', icon: PenTool },
   { href: '/immersion', label: 'الانغماس والمحادثة', shortLabel: 'المحادثة', icon: Sparkles },
   { href: '/flashcards', label: 'البطاقات الذكية', shortLabel: 'البطاقات', icon: Layers },
-  { href: '/exam', label: 'اختبار HSK 1 الشامل', shortLabel: 'الاختبار', icon: ClipboardCheck },
-  { href: '/dictionary', label: 'القاموس الفوري (500+)', shortLabel: 'القاموس', icon: BookOpen },
+  { href: '/exam', label: 'اختبارات HSK 1–2', shortLabel: 'الاختبار', icon: ClipboardCheck },
+  { href: '/dictionary', label: 'القاموس الفوري (11,092)', shortLabel: 'القاموس', icon: BookOpen },
 ];
 
 function checkIsActive(pathname: string, href: string) {
@@ -61,6 +70,8 @@ function checkIsActive(pathname: string, href: string) {
 
 function DesktopSidebarNav() {
   const pathname = usePathname() ?? '/';
+  const RadIcon = RADICALS_ITEM.icon;
+  const radActive = checkIsActive(pathname, RADICALS_ITEM.href);
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
@@ -85,6 +96,27 @@ function DesktopSidebarNav() {
             );
           })}
         </nav>
+      </div>
+
+      {/* Standalone Radicals Encyclopedia Section (independent of HSK levels) */}
+      <div className="space-y-1.5 pt-4 border-t border-[#E7E0D5]">
+        <p className="px-3 text-[11px] font-bold text-[#1D7A63] mb-1.5">موسوعة الجذور المستقلة</p>
+        <Link
+          href={RADICALS_ITEM.href}
+          className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all border ${
+            radActive
+              ? 'bg-[#1D7A63] text-white border-[#1D7A63] shadow-sm'
+              : 'bg-[#E8F4F0]/70 text-[#1D7A63] border-[#1D7A63]/25 hover:bg-[#E8F4F0]'
+          }`}
+        >
+          <RadIcon className="h-[18px] w-[18px] shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <span className="block">{RADICALS_ITEM.label}</span>
+            <span className={`block text-[10px] font-semibold mt-0.5 ${radActive ? 'text-white/85' : 'text-[#57534E]'}`}>
+              الجذر وكل رموزه وكلماته
+            </span>
+          </div>
+        </Link>
       </div>
 
       <div className="space-y-1.5 pt-4 border-t border-[#E7E0D5]">
@@ -152,7 +184,7 @@ function DesktopSidebarNav() {
 function DesktopSidebarFallback() {
   return (
     <div className="space-y-1.5">
-      {[...UTILITY_SECTIONS, ...NUMBERED_LEVELS].map((item) => {
+      {[...UTILITY_SECTIONS, RADICALS_ITEM, ...NUMBERED_LEVELS].map((item) => {
         const Icon = item.icon;
         return (
           <Link
@@ -173,8 +205,8 @@ function MobileBottomNav() {
   const pathname = usePathname() ?? '/';
   const items = [
     UTILITY_SECTIONS[0],
-    UTILITY_SECTIONS[1],
     NUMBERED_LEVELS[0],
+    RADICALS_ITEM,
     NUMBERED_LEVELS[1],
     SUPPORT_TOOLS[5],
   ];
@@ -364,6 +396,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
+            </div>
+
+            <div className="space-y-1 pt-3 border-t border-[#E7E0D5]">
+              <p className="px-2 text-[11px] font-bold text-[#1D7A63]">موسوعة الجذور المستقلة</p>
+              <Link
+                href={RADICALS_ITEM.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold bg-[#E8F4F0]/75 text-[#1D7A63] border border-[#1D7A63]/25 hover:bg-[#E8F4F0]"
+              >
+                <GitBranch className="h-4 w-4 text-[#1D7A63] shrink-0" />
+                <div>
+                  <span className="block leading-tight">{RADICALS_ITEM.label}</span>
+                  <span className="block text-[10px] font-semibold text-[#57534E]">الجذر وكل رموزه وكلماته</span>
+                </div>
+              </Link>
             </div>
 
             <div className="space-y-1 pt-3 border-t border-[#E7E0D5]">

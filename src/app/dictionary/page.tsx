@@ -17,6 +17,7 @@ import { CHARACTER_BY_CHAR } from '@/data/characters';
 import { speakChinese } from '@/lib/audio';
 import { useLearning } from '@/lib/store';
 import { ToneLegend, ToneText, getToneColor } from '@/components/ToneText';
+import { PracticeRecorderButton } from '@/components/PracticeRecorderModal';
 
 interface OfficialSyllabusWord {
   id: string;
@@ -411,6 +412,14 @@ export default function DictionaryPage() {
                 >
                   <Turtle className="h-5 w-5" />
                 </button>
+                <PracticeRecorderButton
+                  lessonId="dictionary"
+                  hanzi={selectedWord.hanzi}
+                  pinyin={selectedWord.pinyin}
+                  arabic={selectedWord.arabic}
+                  tones={selectedWord.tones}
+                  kind="word"
+                />
               </div>
             </div>
 
@@ -593,6 +602,13 @@ export default function DictionaryPage() {
                     >
                       <Turtle className="h-5 w-5" />
                     </button>
+                    <PracticeRecorderButton
+                      lessonId={`hsk${selectedOfficial.levelKey}-dict`}
+                      hanzi={selectedOfficial.hanzi}
+                      pinyin={selectedOfficial.pinyin}
+                      arabic={selectedOfficialCurated?.arabic ?? selectedOfficial.en ?? ''}
+                      kind="word"
+                    />
                   </div>
                 </div>
 
@@ -611,9 +627,12 @@ export default function DictionaryPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] text-sm text-[#57534E] leading-relaxed">
+                  <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E7E0D5] text-sm text-[#57534E] leading-relaxed space-y-1">
                     {selectedOfficial.en ? (
-                      <p><strong>المعنى المرجعي:</strong> {selectedOfficial.en}</p>
+                      <>
+                        <p className="text-xs font-bold text-[#1D7A63]">المعنى المرجعي (CC-CEDICT):</p>
+                        <p dir="ltr" className="text-base font-bold text-[#1C1917] text-right">{selectedOfficial.en}</p>
+                      </>
                     ) : (
                       <p>
                         هذه المفردة مُدرجة رسمياً ضمن قائمة معيار <strong>HSK 3.0 (GF0025-2021)</strong> لمستوى <strong>HSK {selectedOfficial.levelKey}</strong>. يمكنك الاستماع لنطقها الطبيعي والبطيء أو التدرب على رسم رموزها.

@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/lib/theme';
 import { LearningProvider } from '@/lib/store';
 import { FocusProvider } from '@/lib/focus';
 import { PlecoPopupProvider } from '@/components/PlecoPopup';
+import { PracticeRecorderProvider } from '@/components/PracticeRecorderModal';
 import { AppShell } from '@/components/AppShell';
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
@@ -44,7 +45,9 @@ export default function RootLayout({
           <LearningProvider>
             <FocusProvider>
               <PlecoPopupProvider>
-                <AppShell>{children}</AppShell>
+                <PracticeRecorderProvider>
+                  <AppShell>{children}</AppShell>
+                </PracticeRecorderProvider>
               </PlecoPopupProvider>
             </FocusProvider>
           </LearningProvider>

@@ -16,6 +16,7 @@ import { speakChinese } from '@/lib/audio';
 import { useFocus } from '@/lib/focus';
 import { usePlecoPopup } from '@/components/PlecoPopup';
 import { getToneColor, ToneLegend } from '@/components/ToneText';
+import { PracticeRecorderButton } from '@/components/PracticeRecorderModal';
 import type { ClickableToken } from '@/types/learning';
 
 export default function ImmersionPage() {
@@ -234,6 +235,13 @@ export default function ImmersionPage() {
                     >
                       <Turtle className="h-4 w-4" />
                     </button>
+                    <PracticeRecorderButton
+                      lessonId="immersion"
+                      hanzi={sent.fullText}
+                      pinyin={sent.tokens.filter((t) => !t.isPunctuation).map((t) => t.pinyin).join(' ')}
+                      arabic={sent.arabic}
+                      kind="sentence"
+                    />
                   </div>
                 </div>
 
@@ -310,14 +318,24 @@ export default function ImmersionPage() {
                       <span className="text-xs font-bold text-[#57534E]">
                         {line.speakerAr} <span className="font-zh text-[#78716C]">({line.speaker})</span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => speakChinese(line.fullText, { slow: slowMode })}
-                        className="p-1.5 rounded-lg bg-white border border-[#E7E0D5] text-[#C83E2B] hover:bg-[#C83E2B] hover:text-white transition-colors cursor-pointer"
-                        aria-label="نطق الجملة"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => speakChinese(line.fullText, { slow: slowMode })}
+                          className="p-1.5 rounded-lg bg-white border border-[#E7E0D5] text-[#C83E2B] hover:bg-[#C83E2B] hover:text-white transition-colors cursor-pointer"
+                          aria-label="نطق الجملة"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                        <PracticeRecorderButton
+                          lessonId={activeDialogue.id}
+                          hanzi={line.fullText}
+                          pinyin={line.tokens.filter((t) => !t.isPunctuation).map((t) => t.pinyin).join(' ')}
+                          arabic={line.arabic}
+                          kind="dialogue"
+                          size="sm"
+                        />
+                      </div>
                     </div>
                     {renderTokens(line.tokens)}
                     {showArabic && (
